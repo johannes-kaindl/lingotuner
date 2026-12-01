@@ -1,10 +1,10 @@
 {
   "sources": {
     "obsidian-kit": {
-      "ref": "0.113.0"
+      "ref": "0.115.0"
     },
     "code-kit": {
-      "ref": "0.93.0"
+      "ref": "0.96.0"
     }
   },
   "targets": [
@@ -68,7 +68,8 @@
         "prompt-override",
         "editor-span",
         "filename-policy",
-        "regexp-escape"
+        "regexp-escape",
+        "debounce"
       ]
     },
     {
@@ -84,7 +85,8 @@
         "note-edit",
         "plugin-id",
         "frontmatter",
-        "filename-sanitizer-source"
+        "filename-sanitizer-source",
+        "link-target"
       ],
       "rewrite": [
         [
@@ -157,7 +159,13 @@
         "main-markdown-view",
         "segmented-control",
         "prompt-text",
-        "plugin-settings"
+        "plugin-settings",
+        "path-reservation",
+        "plugin-settings",
+        "sidebar-view",
+        "plugin-language",
+        "open-note",
+        "resolve-link"
       ],
       "rewrite": [
         [

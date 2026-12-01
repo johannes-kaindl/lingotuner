@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.113.0, src/obsidian/panel-accept-strings.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.115.0, src/obsidian/panel-accept-strings.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 import type { AcceptStrings, InsertWhere } from "./panel-accept";
 
 // Standardtexte des Übernehmens (`AcceptStrings` von `panel-accept`), seit 0.111.0 (Welle 37 Nachlauf, n-kit, K-A). Vorher baute jedes Plugin dieselben Sätze selbst: svg-studio
@@ -58,7 +58,9 @@ export const ACCEPT_STRINGS_EN: AcceptStringsFull = {
         : `Saved ${path}. The active note changed meanwhile; no link was inserted.`,
   savedFileAppended: (path) => `Saved ${path}. The note is in reading view, so its link was added at the end of the note.`,
   savedFileReferenceFailed: (path, reason) => `Saved ${path}, but the link could not be inserted: ${reason}`,
-  unclosedFence: (selected) => (selected ? "The selection ends in a code block that is never closed; nothing was inserted." : "The cursor is in a code block that is never closed; nothing was inserted."),
+  unclosedFence: (selected, atEnd) => (atEnd ? "The note ends in a code block that is never closed; nothing was appended."
+    : selected ? "The selection ends in a code block that is never closed; nothing was inserted." : "The cursor is in a code block that is never closed; nothing was inserted."),
+  missingSpec: (what) => (what === "note" ? "Could not apply: this plugin defines no new note for this result; nothing was written." : "Could not apply: this plugin defines no file format for this result; nothing was written."),
   nestedFence: (selected) => `${selected ? "The selection ends" : "The cursor is"} in a code block inside a quote, callout or list. Nothing was written; move the cursor outside it and try again.`,
   blockInList: "This block sits in a list item; the panel only writes into blocks that start at the beginning of a line. Nothing was written.",
   selectionChanged: "The selected text has changed since the run started; nothing was written. Select it again and repeat.",
@@ -93,7 +95,9 @@ export const ACCEPT_STRINGS_DE: AcceptStringsFull = {
         : `${path} gespeichert. Die aktive Notiz hat inzwischen gewechselt; kein Link eingefügt.`,
   savedFileAppended: (path) => `${path} gespeichert. Die Notiz steht im Lesemodus, deshalb steht der Link am Ende der Notiz.`,
   savedFileReferenceFailed: (path, reason) => `${path} gespeichert, aber der Link ließ sich nicht einfügen: ${reason}`,
-  unclosedFence: (selected) => (selected ? "Die Auswahl endet in einem Codeblock, der nie geschlossen wird; nichts eingefügt." : "Der Cursor steht in einem Codeblock, der nie geschlossen wird; nichts eingefügt."),
+  unclosedFence: (selected, atEnd) => (atEnd ? "Die Notiz endet in einem Codeblock, der nie geschlossen wird; nichts angehängt."
+    : selected ? "Die Auswahl endet in einem Codeblock, der nie geschlossen wird; nichts eingefügt." : "Der Cursor steht in einem Codeblock, der nie geschlossen wird; nichts eingefügt."),
+  missingSpec: (what) => (what === "note" ? "Übernehmen nicht möglich: dieses Plugin legt für dieses Ergebnis keine neue Notiz an; nichts geschrieben." : "Übernehmen nicht möglich: dieses Plugin kennt für dieses Ergebnis kein Dateiformat; nichts geschrieben."),
   nestedFence: (selected) => `${selected ? "Die Auswahl endet" : "Der Cursor steht"} in einem Codeblock innerhalb eines Zitats, Callouts oder einer Liste; nichts geschrieben. Setze den Cursor außerhalb davon und versuche es erneut.`,
   blockInList: "Dieser Block steht in einer Liste; das Panel schreibt nur in Blöcke, die am Zeilenanfang stehen. Es wurde nichts geschrieben.",
   selectionChanged: "Der markierte Text hat sich seit dem Start geändert; nichts geschrieben. Markiere ihn neu und wiederhole.",
