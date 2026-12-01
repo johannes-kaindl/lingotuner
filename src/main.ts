@@ -1,6 +1,11 @@
-import { Notice, Plugin, TFile, getLanguage, type WorkspaceLeaf } from "obsidian";
+import { Notice, Plugin, type WorkspaceLeaf } from "obsidian";
 import "./i18n/strings";
-import { getLang, pickLang, setLang, t } from "./vendor/kit/i18n";
+import { getLang, t } from "./vendor/kit/i18n";
+import { initPluginLanguage } from "./vendor/kit-obsidian/plugin-language";
+import { openNote } from "./vendor/kit-obsidian/open-note";
+import { openPluginSettings } from "./vendor/kit-obsidian/plugin-settings";
+import { openSidebarView } from "./vendor/kit-obsidian/sidebar-view";
+import { debounced } from "./vendor/kit/debounce";
 import { localFileStamp } from "./vendor/kit/local-stamp";
 import { onEndpointManagerChanged } from "./vendor/kit-obsidian/endpoint-source";
 import { createLlmConnection, type LlmConnection } from "./vendor/kit-obsidian/llm-connection";
@@ -43,15 +48,12 @@ export function noteStamp(d: Date): string {
   return `LingoTuner ${localFileStamp(d)}`;
 }
 
-function safeGetLanguage(): string | null {
-  try { return getLanguage(); } catch { return null; }
-}
-
 export default class LingoTunerPlugin extends Plugin {
   settings: LingoTunerSettings = DEFAULT_SETTINGS;
   api!: LingoTunerApi;
   private tracker!: SelectionTracker;
-  private selectionDebounce: number | null = null;
+  /** Mitschrift nach einer Pause der Auswahl (code-kit `debounced`, Zeitgeber über `window`). */
+  private readonly selectionDebounce = debounced(() => { this.captureAndOffer(); }, SELECTION_DEBOUNCE_MS, { setTimeout: (fn, ms) => window.setTimeout(fn, ms), clearTimeout: (id) => { window.clearTimeout(id); } });
   /** Die ganze LLM-Anbindung: Endpunkt-Quelle, Modellliste, Anfrage-Parameter, Client, Settings-Abschnitte. */
   llm!: LlmConnection;
   private unsubscribeManager: () => void = () => {};
@@ -68,7 +70,8 @@ export default class LingoTunerPlugin extends Plugin {
   private panelState: { source: SourceKind; freeText: string } = { source: "selection", freeText: "" };
 
   async onload(): Promise<void> {
-    setLang(pickLang(safeGetLanguage()));
+    // Kit `initPluginLanguage`: Obsidian-Sprache lesen (wirft nie), setzt dieselbe i18n-Kopie wie `t()` (Import `../kit/i18n`).
+    initPluginLanguage();
     const raw: unknown = await this.loadData();
     this.settings = loadSettings(raw);
     const { request, dropped } = loadRequestSettings(raw, LEGACY_REQUEST_MIGRATIONS);
@@ -169,8 +172,7 @@ export default class LingoTunerPlugin extends Plugin {
         folder: () => this.settings.newNoteFolder,
         stamp: () => noteStamp(new Date()),
         open: async (path) => {
-          const file = this.app.vault.getAbstractFileByPath(path);
-          if (file instanceof TFile) await this.app.workspace.getLeaf("tab").openFile(file);
+          await openNote(this.app, path, { where: "tab" });
         },
       }),
       controls: () => ({
@@ -209,13 +211,9 @@ export default class LingoTunerPlugin extends Plugin {
       // machte das Textfeld unbeschreibbar (Fehler 1a). Im Panel gibt es nichts mitzuschreiben.
       const aktiv = activeDocument.activeElement;
       if (aktiv !== null && aktiv.closest(".lt-panel") !== null) return;
-      if (this.selectionDebounce !== null) window.clearTimeout(this.selectionDebounce);
-      this.selectionDebounce = window.setTimeout(() => {
-        this.selectionDebounce = null;
-        this.captureAndOffer();
-      }, SELECTION_DEBOUNCE_MS);
+      this.selectionDebounce.schedule();
     });
-    this.register(() => { if (this.selectionDebounce !== null) window.clearTimeout(this.selectionDebounce); });
+    this.register(() => { this.selectionDebounce.dispose(); });
     this.registerEvent(this.app.workspace.on("active-leaf-change", () => { this.captureAndOffer(); }));
 
     this.addRibbonIcon(PANEL_ICON, t("ribbon"), () => { void this.activatePanel(); });
@@ -301,9 +299,8 @@ export default class LingoTunerPlugin extends Plugin {
   }
 
   private openSettings(): void {
-    const setting = (this.app as unknown as { setting?: { open(): void; openTabById(id: string): void } }).setting;
-    setting?.open();
-    setting?.openTabById(this.manifest.id);
+    // Kit `openPluginSettings` (Formprüfung, wirft nie); ohne `app.setting` geschieht wie bisher nichts.
+    openPluginSettings(this.app, this.manifest.id);
   }
 
   private panel(): LingoTunerView | null {
@@ -312,12 +309,8 @@ export default class LingoTunerPlugin extends Plugin {
   }
 
   private async activatePanel(): Promise<void> {
-    const existing = this.app.workspace.getLeavesOfType(VIEW_TYPE_LINGOTUNER);
-    if (existing.length > 0) { await this.app.workspace.revealLeaf(existing[0]); return; }
-    const leaf = this.app.workspace.getRightLeaf(false);
-    if (leaf === null) return;
-    await leaf.setViewState({ type: VIEW_TYPE_LINGOTUNER, active: true });
-    await this.app.workspace.revealLeaf(leaf);
+    // Kit `openSidebarView`: vorhandenes Blatt bleibt, sonst rechte Leiste (Rückfall Tab), dann `revealLeaf`.
+    await openSidebarView(this.app.workspace, VIEW_TYPE_LINGOTUNER);
   }
 
   /** EIN Ausfuehrungspfad fuer Panel und API: Endpunkt aufloesen → Overrides → Prompt → Stream → Lab → Logbuch. */

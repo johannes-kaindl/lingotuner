@@ -4,6 +4,15 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Fixed
+
+- **Two runs that write the first logbook entry of a day at the same moment keep both entries** (shared library obsidian-kit 0.115.0, path reservation since 0.114.0): Obsidian's `vault.create` does not refuse a second create of the same path while the first is still running, so the second entry could silently replace the first. The logbook file is now created once and the second run appends. "New note" and writing example overrides reserve the path the same way.
+
+### Changed
+
+- The panel, the settings, the language and "open the new note" use the shared building blocks (`openSidebarView`, `openPluginSettings`, `initPluginLanguage`, `openNote`); without a sidebar leaf the panel now opens as a tab.
+- The model bar shows the reason for its warning as a line below the bar (shared library obsidian-kit 0.115.0); on phones the panel keeps clear of the floating navigation bar also without a home bar.
+
 ## [0.16.0] — 2026-11-25
 
 ### Added
