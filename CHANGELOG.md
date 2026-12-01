@@ -4,6 +4,8 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+## [0.17.0] — 2026-12-01
+
 ### Fixed
 
 - **Two runs that write the first logbook entry of a day at the same moment keep both entries** (shared library obsidian-kit 0.115.0, path reservation since 0.114.0): Obsidian's `vault.create` does not refuse a second create of the same path while the first is still running, so the second entry could silently replace the first. The logbook file is now created once and the second run appends. "New note" and writing example overrides reserve the path the same way.
