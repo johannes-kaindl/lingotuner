@@ -17,12 +17,6 @@ Ausgelagert aus der `AGENTS.md` (CORE-AGENT-15). Auslöser: ein Baustein wird ne
 | llm-lab-Aufruf | `llm-lab/src/plugin_api.ts` (`log(input)`, synchron) | Konsument |
 | Release/Lint/Gate | `../tools/release-template/` via Skill `plugin-release-setup` | Vorlage |
 
-Jede Übernahme trägt `// uebernommen aus <repo>/<pfad>, <YYYY-MM-DD>` in Zeile 1
-(Dach-`AGENTS.md` Punkt 1) — der Stempel ist die Voraussetzung dafür, dass die Extraktions-Schwelle
-echte Instanzen zählt und keine Kopier-Kette.
+Jede Übernahme trägt `// uebernommen aus <repo>/<pfad>, <YYYY-MM-DD>` in Zeile 1 (Dach-`AGENTS.md` Punkt 1) — der Stempel ist die Voraussetzung dafür, dass die Extraktions-Schwelle echte Instanzen zählt und keine Kopier-Kette.
 
-**Vier bewusste Abweichungen von der Spec** (im Cockpit unter `_SDD/` nachgetragen):
-Override-Dateiname `<dimension>_<level>.md` statt `-` (das negative Vorzeichen kollidiert sonst) ·
-`tune()` liefert eine `ok`-diskriminierte Union statt `Promise<string>` (Haus-Muster) ·
-Denken-Schalter aus `code-kit` (`think-toggle`) statt Kopie aus transmute ·
-`splitStable` aus koda-agent, nicht aus vault-rag (dort nur Rohtext-Vorschau).
+**Vier bewusste Abweichungen von der Spec** (im Cockpit unter `_SDD/` nachgetragen): Override-Dateiname `<dimension>_<level>.md` statt `-` (das negative Vorzeichen kollidiert sonst) · `tune()` liefert eine `ok`-diskriminierte Union statt `Promise<string>` (Haus-Muster) · Denken-Schalter aus `code-kit` (`think-toggle`) statt Kopie aus transmute · `splitStable` aus koda-agent, nicht aus vault-rag (dort nur Rohtext-Vorschau).

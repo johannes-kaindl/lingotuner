@@ -302,42 +302,23 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ### Changed
 
-- **Sampling values, thinking level and token budget now come from the request profile (`code-kit`
-  `sampling-profiles`) instead of a hard-coded temperature.** LingoTuner sends in the mode
-  `transform`; the former fixed temperature `0.3` becomes the mode default `0.2` —
-  **behaviour change**, visible in the golden request. The old switch "Skip thinking step" is
-  migrated once to a thinking level per mode (`suppressThinking: true` → off, `false` → low);
-  the old field is no longer stored afterwards.
-- New, collapsible "Request" section in the settings (below the endpoint section): shows
-  model family and backend, which fields are sent and why, allows own values per family,
-  shows the last request sent and deviations of the running session.
-- The thinking button in the panel now recognises the model family via the endpoint (LLM
-  Endpoint Manager or name guess) instead of a plain name heuristic, and offers four levels
-  (off/low/medium/high) where needed instead of only on/off.
-- No more `chat_template_kwargs`/`reasoning_budget` in the request body; gpt-oss never gets
-  `reasoning_effort: "none"` (the model demonstrably thinks *more* than with `"low"`).
+- **Sampling values, thinking level and token budget now come from the request profile (`code-kit` `sampling-profiles`) instead of a hard-coded temperature.** LingoTuner sends in the mode `transform`; the former fixed temperature `0.3` becomes the mode default `0.2` — **behaviour change**, visible in the golden request. The old switch "Skip thinking step" is migrated once to a thinking level per mode (`suppressThinking: true` → off, `false` → low); the old field is no longer stored afterwards.
+- New, collapsible "Request" section in the settings (below the endpoint section): shows model family and backend, which fields are sent and why, allows own values per family, shows the last request sent and deviations of the running session.
+- The thinking button in the panel now recognises the model family via the endpoint (LLM Endpoint Manager or name guess) instead of a plain name heuristic, and offers four levels (off/low/medium/high) where needed instead of only on/off.
+- No more `chat_template_kwargs`/`reasoning_budget` in the request body; gpt-oss never gets `reasoning_effort: "none"` (the model demonstrably thinks *more* than with `"low"`).
 
 ### Fixed
 
-- **Thinking toggle now shows its state without relying on color alone** (UI-STANDARD §8,
-  state-button contract) — `aria-pressed` was missing entirely. Fixed: `aria-pressed` follows
-  the state on every render, icon switches `brain` ↔ `brain-cog` for on/off instead of always
-  showing `brain`. Native `disabled` and the tooltip via `think.hint` were already correct.
+- **Thinking toggle now shows its state without relying on color alone** (UI-STANDARD §8, state-button contract) — `aria-pressed` was missing entirely. Fixed: `aria-pressed` follows the state on every render, icon switches `brain` ↔ `brain-cog` for on/off instead of always showing `brain`. Native `disabled` and the tooltip via `think.hint` were already correct.
 - Endpoint list: style for additional and key fields brought up to date (kit 0.37.0).
-- An API run (`quiet: true`) no longer shows a `Notice` when a logbook entry fails, but, like
-  the override error, writes only to `console.warn` next to it — a foreign caller should not
-  push an unrequested message into the user's window.
-- The status indicator is now also updated on a pure patch (`patchPanel`, without a full
-  draw) — until now it stayed put until the next full draw arrived (harmless today, because
-  every caller triggers a full draw anyway, but not a property of the function itself).
+- An API run (`quiet: true`) no longer shows a `Notice` when a logbook entry fails, but, like the override error, writes only to `console.warn` next to it — a foreign caller should not push an unrequested message into the user's window.
+- The status indicator is now also updated on a pure patch (`patchPanel`, without a full draw) — until now it stayed put until the next full draw arrived (harmless today, because every caller triggers a full draw anyway, but not a property of the function itself).
 
 ## [0.2.0] — 2026-09-15
 
 ### Added
 
-- Fetches endpoints from the LLM Endpoint Manager when installed (kit `endpoint-source`
-  0.37.0); the local list remains as a fallback. New settings field `choice` (choice versus
-  the manager, empty = automatic).
+- Fetches endpoints from the LLM Endpoint Manager when installed (kit `endpoint-source` 0.37.0); the local list remains as a fallback. New settings field `choice` (choice versus the manager, empty = automatic).
 
 ## [0.1.2] — 2026-09-11
 

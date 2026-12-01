@@ -77,9 +77,7 @@ Each entry starts with what you see — the wording is the plugin's own English 
 
 ## Replace selection or Replace note writes nothing
 
-> The selection or note changed since this result was made — select the original text again or tune anew.
-> The selected text has changed since the run started; nothing was written. Select it again and repeat.
-> The note is in reading view; nothing was written. Switch it to editing.
+> The selection or note changed since this result was made — select the original text again or tune anew. The selected text has changed since the run started; nothing was written. Select it again and repeat. The note is in reading view; nothing was written. Switch it to editing.
 
 **Cause:** **Replace selection** and **Replace note** write only into the text the run started from. If the selected text or the note body changed in the meantime, or the note is in reading view, the plugin writes nothing rather than overwrite something you edited.
 

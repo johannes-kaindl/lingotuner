@@ -1,43 +1,32 @@
 # AGENTS.md
 
-Orientierung für KI-Agenten (Claude Code, Codex, …) und Mitwirkende an diesem Repository.
-Workspace-weite Standards: [`../../workspace/_docs/CONVENTIONS.md`](../../workspace/_docs/CONVENTIONS.md).
+Orientierung für KI-Agenten (Claude Code, Codex, …) und Mitwirkende an diesem Repository. Workspace-weite Standards: [`../../workspace/_docs/CONVENTIONS.md`](../../workspace/_docs/CONVENTIONS.md).
 
 Für neue Vorhaben gilt: erst Kit-first-Sondierung (`../AGENTS.md` + `../REGISTRY.md`), dann `superpowers:brainstorming` → Spec → Plan → TDD. Stand: CHANGELOG.
 
 ## Project character
 
 **Projekt:** `lingotuner` (manifest-`id`) — Obsidian-Plugin, das einen Text zwischen
-**Kommunikationsstilen dolmetscht**: dieselbe Information, anderer Stil. Vier Regler spannen das
-Spektrum zwischen neurodivergenten und neurotypischen Sprachmustern auf (Direktheit, Kontext,
-soziale Rahmung, Semantik), eine Anmerkung steuert das Konkrete. Die Verarbeitung läuft über ein
-**lokales, OpenAI-kompatibles Modell**; nichts verlässt den Rechner, sofern nicht selbst ein
-gehosteter Endpunkt mit Schlüssel eingetragen wird. Autor: Johannes Kaindl.
 
-**Das Produkt ist nicht „LLM schreibt um", sondern die steuerbare, wiederholbare Übersetzung.**
-Neun Punkte tragen 0.1 — wer hier kürzt, kürzt das Produkt weg:
+**Kommunikationsstilen dolmetscht**: dieselbe Information, anderer Stil. Vier Regler spannen das Spektrum zwischen neurodivergenten und neurotypischen Sprachmustern auf (Direktheit, Kontext, soziale Rahmung, Semantik), eine Anmerkung steuert das Konkrete. Die Verarbeitung läuft über ein **lokales, OpenAI-kompatibles Modell**; nichts verlässt den Rechner, sofern nicht selbst ein gehosteter Endpunkt mit Schlüssel eingetragen wird. Autor: Johannes Kaindl.
+
+**Das Produkt ist nicht „LLM schreibt um", sondern die steuerbare, wiederholbare Übersetzung.** Neun Punkte tragen 0.1 — wer hier kürzt, kürzt das Produkt weg:
 
 1. Vier Regler mit fünf Stufen, **Mitte = unverändert** (erzeugt keine Anweisung).
 2. Anmerkung als Freitext, **mit Vorrang vor den Reglern**; allein lauffähig.
 3. Presets: vier ausgeliefert (`neutral`, `clarity`, `collegial`, `polite`) + eigene.
 4. Runden-Verlauf mit Rückwahl; Nachschärfen baut auf der **aktiven** Runde auf.
-5. Drei Quellen (Markierung · aktive Notiz · Textfeld), vier Ausgänge (Markierung ersetzen ·
-   Notiz ersetzen · Zwischenablage · neue Notiz).
+5. Drei Quellen (Markierung · aktive Notiz · Textfeld), vier Ausgänge (Markierung ersetzen · Notiz ersetzen · Zwischenablage · neue Notiz).
 6. Streamende Vorschau — nie blind schreiben.
 7. Anbieter-API für Nachbarplugins, llm-lab-Meldung je Aufruf (beides defensiv).
 8. Logbuch als Monatsnotiz (opt-in).
 9. Prompts + 32 Beispielpaare im Code, Override-Ordner im Vault („leer = Auslieferungsstand").
 
-**Modellagnostik ist Pflicht** (wie in allen Schwester-Plugins): kein hartkodierter Modellname,
-kein Feature, das nur ein Server kann. Das Modell kommt aus `GET /v1/models` des Endpunkts, leer
-heißt „Server entscheidet". Reasoning-Modelle sind mitgedacht (`think-splitter`, `suppressParams`).
+**Modellagnostik ist Pflicht** (wie in allen Schwester-Plugins): kein hartkodierter Modellname, kein Feature, das nur ein Server kann. Das Modell kommt aus `GET /v1/models` des Endpunkts, leer heißt „Server entscheidet". Reasoning-Modelle sind mitgedacht (`think-splitter`, `suppressParams`).
 
 ## Architecture principles
 
-**PROF-OBS-03/04 — reiner Kern ohne `obsidian`-Import.** Regler-Modell, Prompt-Bau,
-Beispielbank, Runden-Verlauf, Quellen-Guards, Logbuch-Rendering und die Anbieter-API liegen in
-`src/core/` und sind in Node ohne DOM-Mock testbar. Nur `main.ts`, Settings-Tab, View und die
-IO-Adapter importieren `obsidian`. `npm run check:pure` nagelt das fest.
+**PROF-OBS-03/04 — reiner Kern ohne `obsidian`-Import.** Regler-Modell, Prompt-Bau, Beispielbank, Runden-Verlauf, Quellen-Guards, Logbuch-Rendering und die Anbieter-API liegen in `src/core/` und sind in Node ohne DOM-Mock testbar. Nur `main.ts`, Settings-Tab, View und die IO-Adapter importieren `obsidian`. `npm run check:pure` nagelt das fest.
 
 ```
 src/core/                pure, obsidian-frei, Vitest
@@ -60,16 +49,9 @@ src/i18n/strings.ts      EN kanonisch + DE, beide vollstaendig
 src/main.ts
 ```
 
-**`buildMessages` ist der Kern.** Systemteil (Invarianten) → je Dimension mit `Level ≠ 0` ein
-Anweisungsblock mit Stufenname **und genau einem Few-Shot-Paar dieser Stufe** → falls vorhanden
-der Anmerkungsblock mit ausdrücklichem Vorrang → Nutzer-Nachricht mit dem Text. Stufe 0 erzeugt
-**nichts**; `isNoop(dials, note)` ist deshalb kein Sonderfall, sondern die Konsequenz daraus.
-Die Anweisungssprache wird per `lang` benannt, nicht geraten.
+**`buildMessages` ist der Kern.** Systemteil (Invarianten) → je Dimension mit `Level ≠ 0` ein Anweisungsblock mit Stufenname **und genau einem Few-Shot-Paar dieser Stufe** → falls vorhanden der Anmerkungsblock mit ausdrücklichem Vorrang → Nutzer-Nachricht mit dem Text. Stufe 0 erzeugt **nichts**; `isNoop(dials, note)` ist deshalb kein Sonderfall, sondern die Konsequenz daraus. Die Anweisungssprache wird per `lang` benannt, nicht geraten.
 
-**Panel und Anbieter-API gehen denselben Ausführungspfad** (`LingoTunerPlugin.run()`): dieselbe
-Endpunkt-Auflösung, derselbe Stream (eine Verbindung `llm`, Kit `createLlmConnection`), dieselben Fristen, dieselbe llm-lab-Meldung. Nur Panel-Zustand
-und Ausgänge hängen am Panel. Ein zweiter Weg neben `run()` gehört **nicht** danebengebaut — genau
-daran ist in `obsidian-transmute` die Anzeige von der Ausführung abgedriftet.
+**Panel und Anbieter-API gehen denselben Ausführungspfad** (`LingoTunerPlugin.run()`): dieselbe Endpunkt-Auflösung, derselbe Stream (eine Verbindung `llm`, Kit `createLlmConnection`), dieselben Fristen, dieselbe llm-lab-Meldung. Nur Panel-Zustand und Ausgänge hängen am Panel. Ein zweiter Weg neben `run()` gehört **nicht** danebengebaut — genau daran ist in `obsidian-transmute` die Anzeige von der Ausführung abgedriftet.
 
 **Das Panel ist der Kit-Rahmen** (`buildPromptPanel`, acht Stationen; Halter `createPromptPanelHost` in `main.ts`, er hält Lauf, Sitzung und Anmerkung über das Schließen hinaus). Das Plugin setzt nur Slots ein: Regler und Quelle (`controls.ts`), Vorschau mit Kopierknopf, Rundentexte, Schreibwege (`accept.ts`). Neben dem Rahmen wird nichts nachgebaut; fehlt dem Rahmen etwas, geht eine Bestellung ans Kit.
 
@@ -100,21 +82,12 @@ npm run release / version-bump / preflight   # delegieren ans zentrale ../tools/
 ## Conventions
 
 - **TS strict + `noImplicitAny`** — keine `any`-Casts für neue Typen.
-- **TDD** (`superpowers:test-driven-development`): der reine Kern wird test-first gebaut. Ein
-  Test führt alle 32 Beispielpaare durch `buildMessages` — kein Paar darf still fehlen.
-- **Tests:** vitest; Obsidian-Mock aus `obsidian-kit/testing` (Skill
-  `obsidian-plugin-test-pattern`). `tsc --noEmit` läuft separat (vitest ≠ tsc).
-- **UI:** [`../UI-STANDARD.md`](../UI-STANDARD.md) ist verbindlich — **vor** jeder View-/Modal-/
-  Settings-Arbeit lesen, auch wenn `ui_adoption_check` grün meldet (der Check sieht die Typografie
-  nicht). Alle Metazeilen tragen `--font-ui-small`/`--font-ui-smaller`, nur Theme-Variablen.
-- **i18n:** nutzersichtbare Strings via `t()` aus `src/i18n/strings.ts`, EN kanonisch, DE
-  vollständig (PROF-OBS-07, UI-STANDARD §10). Kein Fachbegriff ohne Auflösung. **Frontmatter-Keys
-  und Logbuch-Struktur bleiben englisch** — sie persistieren im Nutzer-Vault, eine Migration
-  erreicht fremde Vaults nie.
-- **Vendoring:** `src/vendor/**` wird **nie von Hand** geändert — `tools/sync-kit.sh` schreibt
-  beide Bäume aus einer festen Ref (CORE-META-22) und aktualisiert beide `VENDOR.json`.
-- **Commits:** Conventional Commits, deutsche Beschreibung erlaubt. **Nur berührte Dateien
-  stagen**, nie `git add -A`. Trailer bei substanziellem AI-Beitrag.
+- **TDD** (`superpowers:test-driven-development`): der reine Kern wird test-first gebaut. Ein Test führt alle 32 Beispielpaare durch `buildMessages` — kein Paar darf still fehlen.
+- **Tests:** vitest; Obsidian-Mock aus `obsidian-kit/testing` (Skill `obsidian-plugin-test-pattern`). `tsc --noEmit` läuft separat (vitest ≠ tsc).
+- **UI:** [`../UI-STANDARD.md`](../UI-STANDARD.md) ist verbindlich — **vor** jeder View-/Modal-/ Settings-Arbeit lesen, auch wenn `ui_adoption_check` grün meldet (der Check sieht die Typografie nicht). Alle Metazeilen tragen `--font-ui-small`/`--font-ui-smaller`, nur Theme-Variablen.
+- **i18n:** nutzersichtbare Strings via `t()` aus `src/i18n/strings.ts`, EN kanonisch, DE vollständig (PROF-OBS-07, UI-STANDARD §10). Kein Fachbegriff ohne Auflösung. **Frontmatter-Keys und Logbuch-Struktur bleiben englisch** — sie persistieren im Nutzer-Vault, eine Migration erreicht fremde Vaults nie.
+- **Vendoring:** `src/vendor/**` wird **nie von Hand** geändert — `tools/sync-kit.sh` schreibt beide Bäume aus einer festen Ref (CORE-META-22) und aktualisiert beide `VENDOR.json`.
+- **Commits:** Conventional Commits, deutsche Beschreibung erlaubt. **Nur berührte Dateien stagen**, nie `git add -A`. Trailer bei substanziellem AI-Beitrag.
 
 ## UI-Abweichungen
 
@@ -122,36 +95,19 @@ Deklaration nach `UI-STANDARD.md` §1a — von einem verbindlichen §8-Baustein 
 
 ## Gotchas
 
-- **CORS: Probe grün, Chat rot.** `requestUrl` läuft im Main-Prozess ohne Origin und kommt durch;
-  der Stream läuft per XHR aus dem Renderer mit Origin `app://obsidian.md` und wird von einem
-  lokalen Server ohne CORS-Header abgelehnt — **ohne Status, ohne Body**. Ein Netzwerkfehler ohne
-  Status wird deshalb nicht als „Server nicht erreichbar" gemeldet, sondern über eine
-  Nachprobe (`classifyNetworkFailure`) als `cors-suspected` mit dem konkreten Schalter.
+- **CORS: Probe grün, Chat rot.** `requestUrl` läuft im Main-Prozess ohne Origin und kommt durch; der Stream läuft per XHR aus dem Renderer mit Origin `app://obsidian.md` und wird von einem lokalen Server ohne CORS-Header abgelehnt — **ohne Status, ohne Body**. Ein Netzwerkfehler ohne Status wird deshalb nicht als „Server nicht erreichbar" gemeldet, sondern über eine Nachprobe (`classifyNetworkFailure`) als `cors-suspected` mit dem konkreten Schalter.
 - **Weitere Gotchas** in `docs/internal/GOTCHAS.md`: `lms server start` und CORS-Schalter (lokaler Server) · Restricted Mode und gebündelte Obsidian-Version (Zweitinstanz) · Fristen und leere Antwort (Zeitüberschreitung) · Endpoint-Manager-Auflösung · `textContent` im Smoke-Treiber (Settings-Fenster).
-- **„Notiz ersetzen" ersetzt nur den Body — das Frontmatter bleibt.** Ersetzt wird über den
-  Editor (also Cmd+Z-fähig), und der Bereich beginnt hinter dem Frontmatter-Block. Wer hier auf
-  `vault.modify` mit dem ganzen Dateiinhalt umbaut, zerstört Frontmatter **und** den Undo-Stack.
-- **Override „leer = Auslieferungsstand".** Der Default des Ordners ist `""`, und beim ersten
-  Öffnen wird **nichts** in den Vault kopiert. Nur so erreichen spätere Prompt-Verbesserungen
-  bestehende Nutzer. Der Knopf „Auslieferungsstand in den Ordner schreiben" ist eine explizite
-  Nutzeraktion und überschreibt vorhandene Dateien nicht. Eine kaputte Override-Datei ist eine
-  Meldung + Auslieferungsstand, kein Abbruch.
-- **Ersetzen-Guards sind zwei Fragen, nicht eine:** *live* (dieselbe Editor-Instanz, derselbe
-  `file.path`, `getMode() === "source"`) und *stale* (Text an der Stelle seit dem Einlesen
-  unverändert). Beide verweigern nur die Ersetzen-Ausgänge; Kopieren und „Neue Notiz" bleiben.
-- **Die Markierung wird proaktiv mitgeschrieben** (`SelectionTracker`), weil ein Klick ins Panel
-  den Editor-Fokus nimmt — zum Zeitpunkt des Knopfdrucks gibt es keine Markierung mehr.
+- **„Notiz ersetzen" ersetzt nur den Body — das Frontmatter bleibt.** Ersetzt wird über den Editor (also Cmd+Z-fähig), und der Bereich beginnt hinter dem Frontmatter-Block. Wer hier auf `vault.modify` mit dem ganzen Dateiinhalt umbaut, zerstört Frontmatter **und** den Undo-Stack.
+- **Override „leer = Auslieferungsstand".** Der Default des Ordners ist `""`, und beim ersten Öffnen wird **nichts** in den Vault kopiert. Nur so erreichen spätere Prompt-Verbesserungen bestehende Nutzer. Der Knopf „Auslieferungsstand in den Ordner schreiben" ist eine explizite Nutzeraktion und überschreibt vorhandene Dateien nicht. Eine kaputte Override-Datei ist eine Meldung + Auslieferungsstand, kein Abbruch.
+- **Ersetzen-Guards sind zwei Fragen, nicht eine:** *live* (dieselbe Editor-Instanz, derselbe `file.path`, `getMode() === "source"`) und *stale* (Text an der Stelle seit dem Einlesen unverändert). Beide verweigern nur die Ersetzen-Ausgänge; Kopieren und „Neue Notiz" bleiben.
+- **Die Markierung wird proaktiv mitgeschrieben** (`SelectionTracker`), weil ein Klick ins Panel den Editor-Fokus nimmt — zum Zeitpunkt des Knopfdrucks gibt es keine Markierung mehr.
 - **`main.js`** (Build) und **`data.json`** (Konfiguration) sind git-ignored.
 
 ## Memory
 
-**Cockpit:** `$VAULT/25_Coding/lingotuner/` (Stand, Tasks, Entscheidungen, SSOT). **SDD-Artefakte (Spec/Plan) liegen dort unter `_SDD/`, nicht im
-Repo** (CORE-META-14) — das Repo behält die verdichtete Design-Essenz hier und im CHANGELOG.
-**Nie absolute Pfade außerhalb des Repos in Repo-Dateien** — Platzhalter (`$VAULT/…`) verwenden.
+**Cockpit:** `$VAULT/25_Coding/lingotuner/` (Stand, Tasks, Entscheidungen, SSOT). **SDD-Artefakte (Spec/Plan) liegen dort unter `_SDD/`, nicht im Repo** (CORE-META-14) — das Repo behält die verdichtete Design-Essenz hier und im CHANGELOG. **Nie absolute Pfade außerhalb des Repos in Repo-Dateien** — Platzhalter (`$VAULT/…`) verwenden.
 
-Dieses Repo liegt unter dem Koordinations-Dach `obsidian-plugins/` und ist ein **eigenständiges
-Git-Repo** (PROF-OBS-09). **Vor dem Lösen eines Problems:** [`../AGENTS.md`](../AGENTS.md)
-(Kit-first-Regel) und [`../REGISTRY.md`](../REGISTRY.md) prüfen.
+Dieses Repo liegt unter dem Koordinations-Dach `obsidian-plugins/` und ist ein **eigenständiges Git-Repo** (PROF-OBS-09). **Vor dem Lösen eines Problems:** [`../AGENTS.md`](../AGENTS.md) (Kit-first-Regel) und [`../REGISTRY.md`](../REGISTRY.md) prüfen.
 
 ## Abweichungen von der Leitkonvention
 
