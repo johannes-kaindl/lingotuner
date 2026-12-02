@@ -4,6 +4,11 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Changed
+
+- LingoTuner’s code moved into the shared library obsidian-kit (app `lingotuner`); the plugin now only wires it up. Behaviour and the provider API (version 1) are unchanged.
+- The help link at the top of the settings page is the same shared line as in the other plugins.
+
 ## [0.18.0] — 2026-12-02
 
 ### Added

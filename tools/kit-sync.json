@@ -1,7 +1,7 @@
 {
   "sources": {
     "obsidian-kit": {
-      "ref": "0.116.0"
+      "ref": "280e227"
     },
     "code-kit": {
       "ref": "0.97.0"
@@ -167,7 +167,8 @@
         "sidebar-view",
         "plugin-language",
         "open-note",
-        "resolve-link"
+        "resolve-link",
+        "watch-selection"
       ],
       "rewrite": [
         [
@@ -193,6 +194,131 @@
         "kit-css",
         "dom-guard-probe"
       ]
+    },
+    {
+      "dir": "src/vendor/kit-app/lingotuner",
+      "source": "obsidian-kit",
+      "from": "src/apps/lingotuner",
+      "modules": [
+        "index",
+        "strings",
+        "css"
+      ],
+      "rewrite": [
+        [
+          "../../vendor/code-kit/pure/",
+          "../../kit/"
+        ],
+        [
+          "../../vendor/code-kit/web/",
+          "../../kit/"
+        ],
+        [
+          "../../pure/",
+          "../../kit/"
+        ],
+        [
+          "../../obsidian/",
+          "../../kit-obsidian/"
+        ]
+      ],
+      "vendorJson": "src/vendor/kit-app"
+    },
+    {
+      "dir": "src/vendor/kit-app/lingotuner/core",
+      "source": "obsidian-kit",
+      "fromDir": "src/apps/lingotuner/core",
+      "rewrite": [
+        [
+          "../../../vendor/code-kit/pure/",
+          "../../../kit/"
+        ],
+        [
+          "../../../vendor/code-kit/web/",
+          "../../../kit/"
+        ],
+        [
+          "../../../pure/",
+          "../../../kit/"
+        ],
+        [
+          "../../../obsidian/",
+          "../../../kit-obsidian/"
+        ]
+      ],
+      "vendorJson": false
+    },
+    {
+      "dir": "src/vendor/kit-app/lingotuner/core/llm",
+      "source": "obsidian-kit",
+      "fromDir": "src/apps/lingotuner/core/llm",
+      "rewrite": [
+        [
+          "../../../../vendor/code-kit/pure/",
+          "../../../../kit/"
+        ],
+        [
+          "../../../../vendor/code-kit/web/",
+          "../../../../kit/"
+        ],
+        [
+          "../../../../pure/",
+          "../../../../kit/"
+        ],
+        [
+          "../../../../obsidian/",
+          "../../../../kit-obsidian/"
+        ]
+      ],
+      "vendorJson": false
+    },
+    {
+      "dir": "src/vendor/kit-app/lingotuner/core/examples",
+      "source": "obsidian-kit",
+      "fromDir": "src/apps/lingotuner/core/examples",
+      "rewrite": [
+        [
+          "../../../../vendor/code-kit/pure/",
+          "../../../../kit/"
+        ],
+        [
+          "../../../../vendor/code-kit/web/",
+          "../../../../kit/"
+        ],
+        [
+          "../../../../pure/",
+          "../../../../kit/"
+        ],
+        [
+          "../../../../obsidian/",
+          "../../../../kit-obsidian/"
+        ]
+      ],
+      "vendorJson": false
+    },
+    {
+      "dir": "src/vendor/kit-app/lingotuner/obsidian",
+      "source": "obsidian-kit",
+      "fromDir": "src/apps/lingotuner/obsidian",
+      "rewrite": [
+        [
+          "../../../vendor/code-kit/pure/",
+          "../../../kit/"
+        ],
+        [
+          "../../../vendor/code-kit/web/",
+          "../../../kit/"
+        ],
+        [
+          "../../../pure/",
+          "../../../kit/"
+        ],
+        [
+          "../../../obsidian/",
+          "../../../kit-obsidian/"
+        ]
+      ],
+      "vendorJson": false
     }
   ]
 }

@@ -8,8 +8,8 @@
  * Diagnostiziert die Reasoning-Herkunft (reasoning_content-Kanal / <think>-Tag / Klartext) —
  * Muster: vim-dojo/scripts/debrief-lab.mjs. Kein Test, kein Gate: ein Messwerkzeug.
  */
-import { buildMessages, examplesFor } from "../src/core/prompt";
-import { NEUTRAL, type Dials, type Dimension, type Level } from "../src/core/dials";
+import { buildMessages, examplesFor } from "../src/vendor/kit-app/lingotuner/core/prompt";
+import { NEUTRAL, type Dials, type Dimension, type Level } from "../src/vendor/kit-app/lingotuner/core/dials";
 import { suppressParams } from "../src/vendor/kit/reasoning";
 import type { Lang } from "../src/vendor/kit/i18n";
 

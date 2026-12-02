@@ -2,6 +2,8 @@
 
 Ausgelagert aus der `AGENTS.md` (CORE-AGENT-15). Auslöser: ein Baustein wird neu gebaut, ersetzt oder vendored, oder jemand fragt, woher eine Übernahme stammt. Stand der Tabelle: Sondierung 2026-09-07, Pins seitdem nachgezogen.
 
+> **Seit Welle 41** liegt der gesamte Code als App `src/apps/lingotuner/` im obsidian-kit; die Tabelle beschreibt die Herkunft der Bausteine davor. Neues Verhalten entsteht im Kit.
+
 | Baustein | Quelle | Form |
 |---|---|---|
 | `clipboard`, `sse`, `endpoint`, `endpoint_config`, `endpoint_diagnostics`, `model-choice`, `model-list-cache`, `reasoning`, `capabilities`, `think-splitter`, `think-toggle`, `timeout`, `error_body`, `i18n`, `settings`, `stream-blocks`, `sampling-profiles`, `backend-probe`, `redact`, `safe-markdown`, `secrets`, `rounds`, `model-context`, `embeddings-client`, `slug`, `local-stamp`, `anthropic-wire` (seit Kit 0.73.0 aus `code-kit`) | `obsidian-kit` 0.74.0 / `code-kit` 0.40.0 | vendored `src/vendor/kit/` (Liste: `tools/kit-sync.json`) |

@@ -7,6 +7,8 @@ nicht von Hand. Treiber: `scripts/gui-smoke.ts`, Fixture: `fixtures/vault/`, CDP
 Der Lauf misst zwei Hälften: **A/B ohne Modell** (Panel, Quellen, Guards) und **C mit
 Modell** (Stream, Statusanzeige, Ausgänge, Logbuch). **Seit Welle 20 läuft C ohne `--model` gegen den zentralen LLM-Stub** (`tools/obsidian-cdp/llm-stub.ts`, Modell `stub-modell`): kein LM Studio, keine Last, ein Lauf ist wiederholbar. `--model <id>` fährt C weiter gegen den echten Server auf `http://127.0.0.1:1234`; antwortet dort kein Endpunkt, steht C als **nichts gemessen** da (Exit 1) — nie still grün (CORE-TEST-19). Der Stub antwortet je Lauf mit einer langen (tokengroße Stücke, für C11/C11b), einer kurzen oder einer denkenden Antwort (C8, C8b); `--stub-laenge kurz` macht die Antwort kurz (Gegenprobe der Gültigkeitsbedingung von C11b), `--stub-stuecke absatz` liefert die lange Antwort in absatzgroßen Stücken (Kontrolle C11 gegen den Kit-Fehler vor 0.59.0). Die Bilanz hat vier Zustände (grün · rot · übersprungen · nichts gemessen), die Soll-Liste (84 Punkte, Stand Welle 38) ist der Nenner; „übersprungen“ ist nur, was in dieser Lage nicht anwendbar ist (`prefers-reduced-motion`, die per Hand abgedeckte Markierung). `--port` ist Pflicht.
 
+> **Pfade seit Welle 41:** Der Fachcode liegt im obsidian-kit (`src/apps/lingotuner/`, Tests `tests/apps/lingotuner/`), hier vendort nach `src/vendor/kit-app/lingotuner/`. Ältere Einträge unten nennen die damaligen Pfade (`src/…`, `main.ts`, `tests/…`).
+
 ## Rezept: Zweitinstanz, eigenes Profil, eigener Port
 
 Die reguläre Instanz auf `9222` gehört möglicherweise einer anderen Session. Sie wird

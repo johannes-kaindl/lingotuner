@@ -98,7 +98,7 @@ You can close the panel while a run is going: it keeps running, the status bar s
 
 The prompt is assembled, not templated. A system part states the invariants — keep the language of the text, add nothing, drop nothing, keep the Markdown structure, return only the rewritten text. Each dial that is *not* in the middle adds one instruction block with the name of its step plus one before/after example pair for exactly that step; a dial in the middle adds nothing at all, which is why "all dials centred and no note" is reported as nothing to do rather than sent to a model. The note, if present, is appended last with an explicit precedence over everything above it.
 
-The answer is streamed over XHR (server-sent events), reasoning output is separated from the result before it is displayed, and a stream cut short by the token limit is shown with a warning rather than silently kept. The whole path — prompt building, dial model, session history, source guards — lives in `src/core/` without importing `obsidian`, and a gate keeps it that way, which is why it can be tested in plain Node.
+The answer is streamed over XHR (server-sent events), reasoning output is separated from the result before it is displayed, and a stream cut short by the token limit is shown with a warning rather than silently kept. The whole path — prompt building, dial model, session history, source guards — lives in the `lingotuner` app of the shared library obsidian-kit (vendored to `src/vendor/kit-app/lingotuner/`), its `core/` without importing `obsidian`, and a gate keeps it that way, which is why it can be tested in plain Node.
 
 ## Documentation
 

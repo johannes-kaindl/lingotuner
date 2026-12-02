@@ -26,34 +26,23 @@ Für neue Vorhaben gilt: erst Kit-first-Sondierung (`../AGENTS.md` + `../REGISTR
 
 ## Architecture principles
 
-**PROF-OBS-03/04 — reiner Kern ohne `obsidian`-Import.** Regler-Modell, Prompt-Bau, Beispielbank, Runden-Verlauf, Quellen-Guards, Logbuch-Rendering und die Anbieter-API liegen in `src/core/` und sind in Node ohne DOM-Mock testbar. Nur `main.ts`, Settings-Tab, View und die IO-Adapter importieren `obsidian`. `npm run check:pure` nagelt das fest.
+**Das Plugin trägt keinen eigenen Fachcode (seit Welle 41).** LingoTuner ist die App `lingotuner` im obsidian-kit (`src/apps/lingotuner/`, Tests in `tests/apps/lingotuner/`), hier nach `src/vendor/kit-app/lingotuner/` vendort. Eigen sind `src/main.ts` (`mountLingotuner`), `manifest.json`, `styles.css` (erzeugt), Skripte und `tests/wiring.test.ts`. **Änderungen am Verhalten entstehen im Kit**, kommen per Tag und `tools/kit-sync` hierher.
 
 ```
-src/core/                pure, obsidian-frei, Vitest
-  dials.ts               Level/Dials/Presets, presetFor, isNoop, normalizeDials
-  examples/{de,en}.ts     je 16 Vorher/Nachher-Paare (4 Dimensionen x 4 Stufen != 0)
-  examples/overrides.ts   Parser Datei -> PromptOverrides (Datei-IO injiziert)
-  prompt.ts / prompt-text.ts  buildMessages, Vorrang des Systemteils (withSystemSetting) + der ausgelieferte Systemteil (SHIPPED_SYSTEM)
-  session.ts             Round, TuneSession = PanelSession<Round> (Ziel + Runden, code-kit), Wurzel-Helfer
-  source.ts              SourceState, Readiness, Staleness (pure Haelfte)
-  llm/client.ts          toTuneResult(Ergebnis der Verbindung) -> TuneResult
-  llm/errors.ts          TuneError + classifyNetworkFailure
-  api.ts                 createLingoTunerApi
-  logbook.ts             Abschnitt der Logbuch-Notiz rendern
-  target.ts / panel-run.ts  Ziel aus der Quelle, Notiz ersetzen; der Lauf des Panels (Halter-Option run)
-src/obsidian/            view (Kit-Rahmen buildPromptPanel) · controls (Station 3) · accept (Schreibwege) ·
-                         editor-io · settings-tab · logbook-io · overrides-io
-src/vendor/kit/          obsidian-kit 0.113.0 + code-kit 0.93.0 (ein Pin, Welle 38), pure — nie von Hand aendern
-src/vendor/kit-obsidian/ Kit-Module, die `obsidian` importieren — nie von Hand aendern
-src/i18n/strings.ts      EN kanonisch + DE, beide vollstaendig
-src/main.ts
+src/main.ts                 extends Plugin, ruft mountLingotuner
+src/vendor/kit-app/lingotuner/
+  index · strings · css     Einstieg, EN/DE, LINGOTUNER_CSS (nicht über index re-exportieren: CSS stünde doppelt in main.js)
+  core/                     pur, obsidian-frei (PROF-OBS-03/04, `npm run check:pure`): dials, prompt(-text), examples/, session, source, target, panel-run, api, logbook, settings, llm/
+  obsidian/                 app (Ablauf), view, controls, accept, editor-io, logbook-io, overrides-io, settings-tab
+src/vendor/kit/             obsidian-kit + code-kit, pur
+src/vendor/kit-obsidian/    Kit-Module mit `obsidian`-Import
 ```
 
 **`buildMessages` ist der Kern.** Systemteil (Invarianten) → je Dimension mit `Level ≠ 0` ein Anweisungsblock mit Stufenname **und genau einem Few-Shot-Paar dieser Stufe** → falls vorhanden der Anmerkungsblock mit ausdrücklichem Vorrang → Nutzer-Nachricht mit dem Text. Stufe 0 erzeugt **nichts**; `isNoop(dials, note)` ist deshalb kein Sonderfall, sondern die Konsequenz daraus. Die Anweisungssprache wird per `lang` benannt, nicht geraten.
 
-**Panel und Anbieter-API gehen denselben Ausführungspfad** (`LingoTunerPlugin.run()`): dieselbe Endpunkt-Auflösung, derselbe Stream (eine Verbindung `llm`, Kit `createLlmConnection`), dieselben Fristen, dieselbe llm-lab-Meldung. Nur Panel-Zustand und Ausgänge hängen am Panel. Ein zweiter Weg neben `run()` gehört **nicht** danebengebaut — genau daran ist in `obsidian-transmute` die Anzeige von der Ausführung abgedriftet.
+**Panel und Anbieter-API gehen denselben Ausführungspfad** (`LingotunerApp.tune()` in `obsidian/app.ts`): dieselbe Endpunkt-Auflösung, derselbe Stream (eine Verbindung `llm`, Kit `createLlmConnection`), dieselben Fristen, dieselbe llm-lab-Meldung. Nur Panel-Zustand und Ausgänge hängen am Panel. Ein zweiter Weg daneben gehört **nicht** danebengebaut — genau daran ist in `obsidian-transmute` die Anzeige von der Ausführung abgedriftet.
 
-**Das Panel ist der Kit-Rahmen** (`buildPromptPanel`, acht Stationen; Halter `createPromptPanelHost` in `main.ts`, er hält Lauf, Sitzung und Anmerkung über das Schließen hinaus). Das Plugin setzt nur Slots ein: Regler und Quelle (`controls.ts`), Vorschau mit Kopierknopf, Rundentexte, Schreibwege (`accept.ts`). Neben dem Rahmen wird nichts nachgebaut; fehlt dem Rahmen etwas, geht eine Bestellung ans Kit.
+**Das Panel ist der Kit-Rahmen** (`buildPromptPanel`, acht Stationen; Halter `createPromptPanelHost` in `obsidian/app.ts`, er hält Lauf, Sitzung und Anmerkung über das Schließen hinaus). Das Plugin setzt nur Slots ein: Regler und Quelle (`controls.ts`), Vorschau mit Kopierknopf, Rundentexte, Schreibwege (`accept.ts`). Neben dem Rahmen wird nichts nachgebaut; fehlt dem Rahmen etwas, geht eine Bestellung ans Kit.
 
 ### Kit-first-Befund
 
@@ -65,9 +54,10 @@ Tabelle der Übernahmen, Herkunftsstempel-Regel und die vier Spec-Abweichungen: 
 ```bash
 npm run dev / build / deploy      # esbuild watch · prod-Bundle (tsc + esbuild) · Copy nach $OBSIDIAN_PLUGIN_DIR
 npm run lint                      # check-no-inline-disables + eslint src --max-warnings 0
-npm test                          # NUL-Byte-Check + vitest run (183 Tests)
+npm test                          # Pfad-/NUL-Byte-Check + Verdrahtungstest (Fachtests laufen im Kit)
+npm run styles                    # styles.css aus LINGOTUNER_CSS (nach jedem Neu-Vendoring)
 npm run typecheck                 # tsc --noEmit (dazu: typecheck:test, typecheck:scripts)
-npm run check:pure                # src/core darf `obsidian` nicht importieren
+npm run check:pure                # core/ der vendorten App darf `obsidian` nicht importieren
 npm run gate                      # lint + alle Typechecks + test + check:pure + build
 npm run lab:tune                  # Prompt-Lab gegen den lokalen Endpunkt (scripts/tune-lab.ts)
 npm run smoke:gui                 # GUI-Smoke gegen ein laufendes Obsidian (scripts/gui-smoke.ts)
@@ -82,11 +72,11 @@ npm run release / version-bump / preflight   # delegieren ans zentrale ../tools/
 ## Conventions
 
 - **TS strict + `noImplicitAny`** — keine `any`-Casts für neue Typen.
-- **TDD** (`superpowers:test-driven-development`): der reine Kern wird test-first gebaut. Ein Test führt alle 32 Beispielpaare durch `buildMessages` — kein Paar darf still fehlen.
+- **TDD** (`superpowers:test-driven-development`), im Kit-Repo: `tests/apps/lingotuner/`. Ein Test führt alle 32 Beispielpaare durch `buildMessages` — kein Paar darf still fehlen.
 - **Tests:** vitest; Obsidian-Mock aus `obsidian-kit/testing` (Skill `obsidian-plugin-test-pattern`). `tsc --noEmit` läuft separat (vitest ≠ tsc).
 - **UI:** [`../UI-STANDARD.md`](../UI-STANDARD.md) ist verbindlich — **vor** jeder View-/Modal-/ Settings-Arbeit lesen, auch wenn `ui_adoption_check` grün meldet (der Check sieht die Typografie nicht). Alle Metazeilen tragen `--font-ui-small`/`--font-ui-smaller`, nur Theme-Variablen.
-- **i18n:** nutzersichtbare Strings via `t()` aus `src/i18n/strings.ts`, EN kanonisch, DE vollständig (PROF-OBS-07, UI-STANDARD §10). Kein Fachbegriff ohne Auflösung. **Frontmatter-Keys und Logbuch-Struktur bleiben englisch** — sie persistieren im Nutzer-Vault, eine Migration erreicht fremde Vaults nie.
-- **Vendoring:** `src/vendor/**` wird **nie von Hand** geändert — `tools/sync-kit.sh` schreibt beide Bäume aus einer festen Ref (CORE-META-22) und aktualisiert beide `VENDOR.json`.
+- **i18n:** nutzersichtbare Strings via `t()`, Texte in `src/apps/lingotuner/strings.ts` (Kit), EN kanonisch, DE vollständig (PROF-OBS-07, UI-STANDARD §10). Kein Fachbegriff ohne Auflösung. **Frontmatter-Keys und Logbuch-Struktur bleiben englisch** — sie persistieren im Nutzer-Vault, eine Migration erreicht fremde Vaults nie.
+- **Vendoring:** `src/vendor/**` und `styles.css` werden **nie von Hand** geändert — `tools/sync-kit.sh` schreibt aus einer festen Ref (CORE-META-22), danach `npm run styles`.
 - **Commits:** Conventional Commits, deutsche Beschreibung erlaubt. **Nur berührte Dateien stagen**, nie `git add -A`. Trailer bei substanziellem AI-Beitrag.
 
 ## UI-Abweichungen

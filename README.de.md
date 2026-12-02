@@ -98,7 +98,7 @@ Das Panel darf während eines Laufs zugehen: der Lauf läuft weiter, die Statusl
 
 Der Prompt wird gebaut, nicht aus einer Vorlage gefüllt. Ein Systemteil nennt die Invarianten — Sprache des Textes beibehalten, nichts hinzufügen, nichts weglassen, Markdown-Struktur erhalten, nur den umgeschriebenen Text ausgeben. Jeder Regler, der *nicht* in der Mitte steht, ergänzt einen Anweisungsblock mit dem Namen seiner Stufe und genau ein Vorher/Nachher-Paar dieser Stufe; ein Regler in der Mitte ergänzt gar nichts — deshalb wird „alle Regler mittig und keine Anmerkung“ als „nichts zu tun“ gemeldet und nicht an ein Modell geschickt. Die Anmerkung, falls vorhanden, kommt zuletzt und ausdrücklich mit Vorrang vor allem darüber.
 
-Die Antwort wird per XHR (Server-Sent Events) gestreamt, Denk-Ausgaben werden vor der Anzeige vom Ergebnis getrennt, und ein am Token-Limit abgeschnittener Stream wird mit Warnung gezeigt, statt still als vollständig zu gelten. Der ganze Weg — Prompt-Bau, Regler-Modell, Runden-Verlauf, Quellen-Guards — liegt in `src/core/` ohne `obsidian`-Import, festgehalten von einem Gate; genau deshalb ist er in reinem Node testbar.
+Die Antwort wird per XHR (Server-Sent Events) gestreamt, Denk-Ausgaben werden vor der Anzeige vom Ergebnis getrennt, und ein am Token-Limit abgeschnittener Stream wird mit Warnung gezeigt, statt still als vollständig zu gelten. Der ganze Weg — Prompt-Bau, Regler-Modell, Runden-Verlauf, Quellen-Guards — liegt in der App `lingotuner` der gemeinsamen Bibliothek obsidian-kit (vendort nach `src/vendor/kit-app/lingotuner/`), ihr `core/` ohne `obsidian`-Import, festgehalten von einem Gate; genau deshalb ist er in reinem Node testbar.
 
 ## Dokumentation
 
