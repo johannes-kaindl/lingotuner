@@ -137,7 +137,7 @@ const PUNKTE = [
   "S4 Lauf oeffnet die shortcuts://-URL mit dem gefalteten Prompt",
   "S5 Zeitueberschreitung des Kurzbefehls zeigt die Kurzbefehl-Meldung",
   "H1 Die Hilfe-Zeile steht als erste Zeile im Tab, mit Text-Knopf und Icon-Knopf",
-  "H2 Einstellungen: jedes Oeffnen baut den Tab neu auf, auch das zweite und dritte (der Oeffnen-Haken bleibt nach hide() installiert)",
+  "H2 Einstellungen: jedes Oeffnen zeigt den aktuellen Stand, ein bei geschlossenem Tab angelegtes Preset erscheint und verschwindet wieder",
   "L1 Ein Tunen erzeugt eine Lab-Aufzeichnung mit turnId (apiVersion 4)",
   "F1 Ohne CORS-Freigabe kommt das Ergebnis ueber den Fallback ohne Stream",
   "F2 Antwort bleibt nach dem Header aus: das Panel faellt nach der Frist in is-error, Abbrechen ist wieder verborgen",
@@ -2879,40 +2879,44 @@ async function pruefeWechsel(cdp: Cdp, port: number): Promise<void> {
   }
 }
 
-/** H2 — Kit-Vertrag `installTabRefreshOnOpen` (Obsidian 1.14.5): das Oeffnen ruft `renderTab()`, nicht `display()`. Wer den Haken in `hide()` abbaut,
- *  baut nur beim ersten Oeffnen auf. Gemessen wird, wie oft der VOLLE Aufbau des Plugins (`renderImperative`, der Rueckruf des Hakens) laeuft: ein Zaehler
- *  auf der Instanz, drei Mal oeffnen und schliessen, der Zaehler muss bei jedem Oeffnen steigen. (Eine Marke im Tab-Container reichte nicht: auch die
- *  native Fassung leert ihn, der Punkt blieb mit abgebautem Haken gruen — gemessen 2026-10-25 an der Mutation.) */
+/** H2 — Floor 1.15.1: der Host zeichnet aus den Definitionen und laesst die Hatch-Zeilen bei jedem Zeigen neu laufen, ohne eigenen Oeffnen-Haken. Gemessen:
+ *  ein Preset, das bei geschlossenem Tab angelegt wird, steht beim naechsten Oeffnen in der Liste; entfernt, ist es beim uebernaechsten wieder weg (Gegenprobe:
+ *  eine stehengebliebene alte Zeichnung faende den Unterschied nicht). */
 async function pruefeTabOeffnen(cdp: Cdp): Promise<void> {
-  const NAME = "H2 Einstellungen: jedes Oeffnen baut den Tab neu auf, auch das zweite und dritte (der Oeffnen-Haken bleibt nach hide() installiert)";
-  const zaehler: number[] = [];
+  const NAME = "H2 Einstellungen: jedes Oeffnen zeigt den aktuellen Stand, ein bei geschlossenem Tab angelegtes Preset erscheint und verschwindet wieder";
+  const MARKE = "__w40-h2";
+  const zaehle = async (): Promise<number> => {
+    const roh = await cdp.evaluate<string>(`
+      app.setting.open();
+      app.setting.openTabById(${q(PLUGIN_ID)});
+      await new Promise((r) => setTimeout(r, 900));
+      const tab = (app.setting.pluginTabs ?? []).find((x) => x.id === ${q(PLUGIN_ID)});
+      if (!tab || !tab.containerEl.isConnected) return JSON.stringify({ fehler: "Tab ging nicht auf" });
+      return JSON.stringify({ n: [...tab.containerEl.querySelectorAll(".setting-item-name")].filter((e) => e.textContent === ${q(MARKE)}).length });
+    `);
+    const d = JSON.parse(roh) as { n?: number; fehler?: string };
+    await schliesseEinstellungen(cdp);
+    if (d.fehler) throw new Error(d.fehler);
+    return d.n ?? 0;
+  };
+  const setze = (da: boolean): Promise<unknown> => cdp.evaluate(`
+    const p = app.plugins.plugins[${q(PLUGIN_ID)}];
+    p.settings.userPresets = p.settings.userPresets.filter((x) => x.name !== ${q(MARKE)});
+    if (${String(da)}) p.settings.userPresets = [...p.settings.userPresets, { name: ${q(MARKE)}, dials: { directness: 0, context: 0, social: 0, semantics: 0 } }];
+    return { ok: true };
+  `);
   try {
-    for (let i = 1; i <= 3; i++) {
-      const roh = await cdp.evaluate<string>(`
-        app.setting.open();
-        app.setting.openTabById(${q(PLUGIN_ID)});
-        await new Promise((r) => setTimeout(r, 900));
-        const tab = app.setting.activeTab;
-        if (!tab || tab.id !== ${q(PLUGIN_ID)}) return JSON.stringify({ fehler: "Tab ging nicht auf" });
-        if (!tab.__w27Aufbauten) {
-          tab.__w27Aufbauten = 0;
-          const orig = tab.renderImperative.bind(tab);
-          tab.renderImperative = () => { tab.__w27Aufbauten++; return orig(); };
-        }
-        return JSON.stringify({ n: tab.__w27Aufbauten });
-      `);
-      const d = JSON.parse(roh) as { n?: number; fehler?: string };
-      if (d.fehler) throw new Error(d.fehler);
-      zaehler.push(d.n ?? 0);
-      await schliesseEinstellungen(cdp);
-    }
-    // Der Zaehler wird beim ersten Oeffnen NACH dem Aufbau eingehaengt; gezaehlt werden also die Aufbauten ab dem zweiten Oeffnen:
-    // jedes weitere Oeffnen muss ihn um mindestens 1 erhoehen.
-    const ok = zaehler.length === 3 && zaehler[1]! > zaehler[0]! && zaehler[2]! > zaehler[1]!;
-    record(NAME, ok, `Aufbauten nach dem 1./2./3. Oeffnen: ${zaehler.join(" / ")} (je Oeffnen muss er steigen; mit abgebautem Haken bleibt er stehen)`);
+    await setze(false);
+    const vorher = await zaehle();
+    await setze(true);
+    const mit = await zaehle();
+    await setze(false);
+    const danach = await zaehle();
+    record(NAME, vorher === 0 && mit === 1 && danach === 0, `Zeilen mit dem Preset: vorher ${vorher}, bei geschlossenem Tab angelegt ${mit}, wieder entfernt ${danach}`);
   } catch (e) {
     if (!aufgezeichnet(NAME)) nichtGemessen(NAME, `Messung abgebrochen: ${(e as Error).message}`);
   } finally {
+    await setze(false).catch(() => undefined);
     await schliesseEinstellungen(cdp).catch(() => undefined);
   }
 }

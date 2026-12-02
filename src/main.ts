@@ -57,7 +57,6 @@ export default class LingoTunerPlugin extends Plugin {
   /** Die ganze LLM-Anbindung: Endpunkt-Quelle, Modellliste, Anfrage-Parameter, Client, Settings-Abschnitte. */
   llm!: LlmConnection;
   private unsubscribeManager: () => void = () => {};
-  private settingTab?: LingoTunerSettingTab;
   /** Zuletzt gemeldete Override-Probleme, als ein Schluessel. Ohne das meldet JEDER Lauf
    *  dieselbe kaputte Datei erneut — bei zehn Laeufen zehn Notices fuer denselben Befund. */
   private lastOverrideProblems = "";
@@ -227,13 +226,21 @@ export default class LingoTunerPlugin extends Plugin {
         return true;
       },
     });
-    this.settingTab = new LingoTunerSettingTab(this.app, this);
-    this.addSettingTab(this.settingTab);
+    // „Tunen“ startet einen Lauf und hat deshalb einen Befehl (UI-STANDARD, Befehle 3): dasselbe wie der Knopf der Fussleiste, mit der Quelle, die jetzt gilt.
+    this.addCommand({
+      id: "start-tuning",
+      name: t("cmd.startTuning"),
+      checkCallback: (checking) => {
+        if (this.host.busy()) return false;
+        if (!checking) void this.startTuning();
+        return true;
+      },
+    });
+    this.addSettingTab(new LingoTunerSettingTab(this.app, this));
   }
 
   onunload(): void {
     this.unsubscribeManager();
-    this.settingTab?.dispose();   // der Oeffnen-Haken des Tabs wird erst hier abgenommen, nicht in hide()
     /* Views raeumt Obsidian selbst ab */
   }
 
@@ -263,6 +270,13 @@ export default class LingoTunerPlugin extends Plugin {
     const offered = this.host.offered();
     if (offered !== null ? sameTarget(offered, target) : sameTarget(this.host.session().target, target)) return;
     this.host.offer(target);
+  }
+
+  /** Die Markierung VOR dem Oeffnen mitschreiben (das Panel nimmt dem Editor den Fokus), dann Panel zeigen und starten; ein nicht unterstuetztes Ziel startet nichts. */
+  private async startTuning(): Promise<void> {
+    this.captureAndOffer();
+    await this.activatePanel();
+    if (this.host.session().target.kind !== "other") this.host.start(this.host.live().draft.trim());
   }
 
   /** Text und Quellname des Ziels jetzt (Eingabe eines Laufs aus der Quelle). */

@@ -1,10 +1,10 @@
 {
   "sources": {
     "obsidian-kit": {
-      "ref": "0.115.0"
+      "ref": "0.116.0"
     },
     "code-kit": {
-      "ref": "0.96.0"
+      "ref": "0.97.0"
     }
   },
   "targets": [
@@ -69,7 +69,8 @@
         "editor-span",
         "filename-policy",
         "regexp-escape",
-        "debounce"
+        "debounce",
+        "is-record"
       ]
     },
     {
@@ -86,7 +87,8 @@
         "plugin-id",
         "frontmatter",
         "filename-sanitizer-source",
-        "link-target"
+        "link-target",
+        "llm-settings"
       ],
       "rewrite": [
         [

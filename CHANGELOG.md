@@ -4,6 +4,14 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Added
+
+- New command **Start tuning**: opens the panel and starts a run with the current source; without a usable source it only opens the panel, which names the reason.
+
+### Changed
+
+- **LingoTuner now requires Obsidian 1.15.1 or newer.** The settings page is built from Obsidian's setting definitions only (shared libraries obsidian-kit 0.116.0 and code-kit 0.97.0).
+
 ## [0.17.0] — 2026-12-01
 
 ### Fixed

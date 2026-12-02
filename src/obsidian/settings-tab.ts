@@ -5,8 +5,7 @@ import { githubHelpUrls, helpSettingDefinition } from "../vendor/kit-obsidian/he
 import { statusBarSettingDefinition } from "../vendor/kit-obsidian/status-bar-item";
 import { systemPromptSettingDefinition } from "../vendor/kit-obsidian/system-prompt-setting";
 import { SHIPPED_SYSTEM } from "../core/prompt-text";
-import { renderSettingDefinitions, settingBodyHost, refreshSettingsTab } from "../vendor/kit-obsidian/settings_walker";
-import { installTabRefreshOnOpen } from "../vendor/kit-obsidian/settings_walker";
+import { settingBodyHost } from "../vendor/kit-obsidian/setting-body-host";
 import { writeShippedTexts } from "../core/examples/overrides";
 import { vaultOverrideWriter } from "./overrides-io";
 import { removeUserPreset } from "../core/settings";
@@ -17,13 +16,8 @@ type ItemDef = { name?: string; desc?: string | DocumentFragment; control?: Cont
 type GroupDef = { type?: string; heading?: string; items?: ItemDef[] };
 
 export class LingoTunerSettingTab extends PluginSettingTab {
-  private cleanupPrevious: () => void = () => {};
-  private removeRefreshHook: () => void = () => {};
-
   constructor(app: App, private readonly plugin: LingoTunerPlugin) {
     super(app, plugin);
-    // „Letzte Anfrage" und Abweichungen sollen beim Oeffnen des Tabs aktuell sein (Rezept 6).
-    this.removeRefreshHook = installTabRefreshOnOpen(this, () => this.renderImperative());
   }
 
   getSettingDefinitions(): SettingDefinitionItem[] {
@@ -110,7 +104,7 @@ export class LingoTunerSettingTab extends PluginSettingTab {
           new Notice(t("set.overrideWritten", String(n), folder));
           if (this.plugin.settings.overrideFolder.trim() === "") {
             this.plugin.settings.overrideFolder = folder;
-            void this.plugin.saveSettings().then(() => this.refreshUi());
+            void this.plugin.saveSettings().then(() => this.update());
           }
         })
         .catch((e: unknown) => {
@@ -132,27 +126,13 @@ export class LingoTunerSettingTab extends PluginSettingTab {
         .setDesc(`${p.dials.directness} · ${p.dials.context} · ${p.dials.social} · ${p.dials.semantics}`);
       row.addExtraButton((b) => b.setIcon("trash-2").setTooltip(t("preset.delete")).onClick(() => {
         this.plugin.settings.userPresets = removeUserPreset(this.plugin.settings.userPresets, p.name);
-        void this.plugin.saveSettings().then(() => this.refreshUi());
+        void this.plugin.saveSettings().then(() => this.update());
       }));
     }
   }
 
-  display(): void { this.renderImperative(); }
-
-  // Der Oeffnen-Haken bleibt nach hide() installiert: das Oeffnen ruft renderTab(), und ohne Haken baute der Tab nur beim ersten Mal neu auf.
+  // „Letzte Anfrage“ und die Preset-Liste stehen beim Oeffnen aktuell: der Host laesst die Hatch-Zeilen bei jedem Zeigen neu laufen.
   hide(): void { this.plugin.llm.hideSettings(); }
-
-  /** Nimmt den Oeffnen-Haken ab. Gehoert in `onunload` des Plugins, nicht in `hide()` (Kit-Vertrag `installTabRefreshOnOpen`). */
-  dispose(): void { this.removeRefreshHook(); }
-
-  private refreshUi(): void { refreshSettingsTab(this, () => this.renderImperative()); }
-
-  private renderImperative(): void {
-    this.cleanupPrevious();
-    const { containerEl } = this;
-    containerEl.empty();
-    this.cleanupPrevious = renderSettingDefinitions(containerEl, this.getSettingDefinitions(), this, this.app);
-  }
 
   getControlValue(key: string): string | number | boolean | undefined {
     const s = this.plugin.settings;

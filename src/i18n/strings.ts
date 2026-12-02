@@ -6,6 +6,7 @@ export const STRINGS = {
     "view.title": "Style interpreter",
     "cmd.openPanel": "Open style interpreter",
     "cmd.tuneSelection": "Open style interpreter with selection",
+    "cmd.startTuning": "Start tuning",
     "ribbon": "LingoTuner",
 
     "source.selection": "Selection",
@@ -163,6 +164,7 @@ export const STRINGS = {
     "view.title": "Stil-Dolmetscher",
     "cmd.openPanel": "Stil-Dolmetscher öffnen",
     "cmd.tuneSelection": "Stil-Dolmetscher mit Markierung öffnen",
+    "cmd.startTuning": "Tunen starten",
     "ribbon": "LingoTuner",
 
     "source.selection": "Markierung",
