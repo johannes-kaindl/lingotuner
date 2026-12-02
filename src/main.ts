@@ -10,8 +10,8 @@ import { localFileStamp } from "./vendor/kit/local-stamp";
 import { onEndpointManagerChanged } from "./vendor/kit-obsidian/endpoint-source";
 import { createLlmConnection, type LlmConnection } from "./vendor/kit-obsidian/llm-connection";
 import { managerErrorText, resolveLlmConnectionStrings, transportMissingText } from "./vendor/kit-obsidian/llm-connection-strings";
-import { loadRequestSettings, onLevelFor, thinkingFor } from "./vendor/kit/sampling-profiles";
-import { DEFAULT_SETTINGS, LEGACY_REQUEST_MIGRATIONS, allPresets, loadSettings, upsertUserPreset, type LingoTunerSettings } from "./core/settings";
+import { onLevelFor, thinkingFor } from "./vendor/kit/sampling-profiles";
+import { DEFAULT_SETTINGS, allPresets, loadSettingsChecked, upsertUserPreset, type LingoTunerSettings } from "./core/settings";
 import { type Dials } from "./core/dials";
 import { buildMessages, withSystemSetting, type ChatMessage } from "./core/prompt";
 import { loadOverrides } from "./core/examples/overrides";
@@ -72,14 +72,13 @@ export default class LingoTunerPlugin extends Plugin {
     // Kit `initPluginLanguage`: Obsidian-Sprache lesen (wirft nie), setzt dieselbe i18n-Kopie wie `t()` (Import `../kit/i18n`).
     initPluginLanguage();
     const raw: unknown = await this.loadData();
-    this.settings = loadSettings(raw);
-    const { request, dropped } = loadRequestSettings(raw, LEGACY_REQUEST_MIGRATIONS);
-    this.settings.request = request;
+    const { settings, dropped } = loadSettingsChecked(raw);
+    this.settings = settings;
     if (dropped.length > 0) {
-      new Notice(t("request.dropped", String(dropped.length)));
-      console.warn("LingoTuner: request settings dropped", dropped);
+      new Notice(t("settings.dropped", String(dropped.length)));
+      console.warn("LingoTuner: stored settings dropped", dropped);
     }
-    // Das globale Modell ist in die Zeilen gewandert (loadSettings): einmal speichern, damit der Altschluessel
+    // Das globale Modell ist in die Zeilen gewandert (loadSettingsChecked): einmal speichern, damit der Altschluessel
     // aus der data.json verschwindet.
     if (typeof raw === "object" && raw !== null && "model" in raw) await this.saveSettings();
     this.tracker = new SelectionTracker(this.app, () => (getLang() === "de" ? "de" : "en"));

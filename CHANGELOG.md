@@ -11,6 +11,7 @@ All notable changes to this project are documented here. The format follows [Kee
 ### Changed
 
 - **LingoTuner now requires Obsidian 1.15.1 or newer.** The settings page is built from Obsidian's setting definitions only (shared libraries obsidian-kit 0.116.0 and code-kit 0.97.0).
+- Stored settings that cannot be read are now named in a notice, also for broken endpoint entries: an entry with a field of the wrong type is left out as a whole.
 
 ## [0.17.0] — 2026-12-01
 

@@ -151,7 +151,7 @@ export const STRINGS = {
 
 
 
-    "request.dropped": "{0} saved request setting(s) were invalid and were reset to the profile.",
+    "settings.dropped": "{0} saved setting(s) could not be read; they were left out or reset to the default.",
 
     "logbook.heading": "## {0} · {1}",
     "logbook.dials": "Dials: directness {0}, context {1}, social {2}, semantics {3}",
@@ -309,7 +309,7 @@ export const STRINGS = {
 
 
 
-    "request.dropped": "{0} gespeicherte Anfrage-Einstellung(en) waren ungültig und wurden auf den Profilwert zurückgesetzt.",
+    "settings.dropped": "{0} gespeicherte Einstellung(en) waren nicht lesbar und wurden ausgelassen oder auf die Vorgabe gesetzt.",
 
     "logbook.heading": "## {0} · {1}",
     "logbook.dials": "Regler: Direktheit {0}, Kontext {1}, Sozial {2}, Semantik {3}",

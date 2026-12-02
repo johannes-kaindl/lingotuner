@@ -1,8 +1,9 @@
 import { mergeSettings } from "../vendor/kit/settings";
-import { fillMissingRowModels, migrateEndpointList, type EndpointConfig } from "../vendor/kit/endpoint_config";
+import type { EndpointConfig } from "../vendor/kit/endpoint_config";
+import { loadLlmSettings } from "../vendor/kit/llm-settings";
 import type { EndpointChoice } from "../vendor/kit/endpoint-source";
 import {
-  DEFAULT_REQUEST_SETTINGS, foldLegacyThinking, sanitizeRequestSettings,
+  DEFAULT_REQUEST_SETTINGS, foldLegacyThinking,
   type LegacyRequestMigration, type RequestSettings,
 } from "../vendor/kit/sampling-profiles";
 import { MODE } from "./llm/client";
@@ -58,33 +59,32 @@ function sanitizePresets(raw: unknown): UserPreset[] {
   return out;
 }
 
-export function loadSettings(raw: unknown): LingoTunerSettings {
+/** Endpunkt-Zeilen, Wahl und Anfrage-Block liest der Kit-Baustein `llm-settings`; was er verwirft, steht in `dropped` und wird in `main.ts` gemeldet.
+ *  `suppressThinking` ist Legacy (wandert nach `request.thinking.transform`), `timeoutSec` entfällt seit dem Verbindungs-Tausch (die Fristen der Verbindung
+ *  sind statisch), das globale Modell `model` geht einmal in die Zeilen ohne Modell (Welle 17). Alle drei Altschlüssel fallen aus dem Ergebnis, sonst
+ *  persistierte `saveData()` sie weiter und die Modell-Migration füllte eine absichtlich geleerte Zeile beim nächsten Start wieder. */
+export function loadSettingsChecked(raw: unknown): { settings: LingoTunerSettings; dropped: string[] } {
   const merged = mergeSettings(DEFAULT_SETTINGS, raw) as LingoTunerSettings & { suppressThinking?: unknown; timeoutSec?: unknown; model?: unknown };
-  const rawList = merged.endpoints as unknown as (string | EndpointConfig)[] | undefined;
-  const rawChoice = (merged as { choice?: unknown }).choice;
-  const choice: EndpointChoice = rawChoice && typeof rawChoice === "object"
-    ? { ...((rawChoice as EndpointChoice).endpointId ? { endpointId: String((rawChoice as EndpointChoice).endpointId) } : {}),
-        ...((rawChoice as EndpointChoice).model ? { model: String((rawChoice as EndpointChoice).model) } : {}) }
-    : {};
-  // suppressThinking ist Legacy (migriert von loadRequestSettings nach request.thinking.transform),
-  // timeoutSec entfaellt seit dem Verbindungs-Tausch (die Fristen der Verbindung sind statisch).
-  // Beide duerfen nicht als Fremdfeld durchgereicht werden — sonst persistiert saveData() sie weiter.
-  // Das globale Modell (Welle 17) geht einmal in die Zeilen ohne Modell und faellt aus dem Ergebnis, sonst liefe die
-  // Migration bei jedem Start erneut und fuellte eine absichtlich geleerte Zeile wieder.
-  const { suppressThinking: _legacySuppress, timeoutSec: _legacyTimeout, model: legacyModel, ...clean } = merged;
+  const { suppressThinking: _legacySuppress, timeoutSec: _legacyTimeout, model: _legacyModel, ...clean } = merged;
+  const { llm, dropped } = loadLlmSettings(raw, { legacyModel: "model" }, { requestMigrations: LEGACY_REQUEST_MIGRATIONS });
   return {
-    ...clean,
-    endpoints: fillMissingRowModels(migrateEndpointList(undefined, rawList), legacyModel),
-    lastDials: normalizeDials(merged.lastDials),
-    userPresets: sanitizePresets(merged.userPresets),
-    choice,
-    request: sanitizeRequestSettings(merged.request).settings,
-    showStatusBar: merged.showStatusBar !== false,
+    settings: {
+      ...clean,
+      ...llm,
+      lastDials: normalizeDials(merged.lastDials),
+      userPresets: sanitizePresets(merged.userPresets),
+      showStatusBar: merged.showStatusBar !== false,
+    },
+    dropped,
   };
 }
 
+export function loadSettings(raw: unknown): LingoTunerSettings {
+  return loadSettingsChecked(raw).settings;
+}
+
 /** Das alte `suppressThinking` (vor den Profilen) wandert einmalig nach `request.thinking[MODE]`; die Regel
- *  steht im Kit (`foldLegacyThinking`), hier nur Feldname und Modus. Das Altfeld loescht `loadSettings`. */
+ *  steht im Kit (`foldLegacyThinking`), hier nur Feldname und Modus. Das Altfeld loescht `loadSettingsChecked`. */
 export const LEGACY_REQUEST_MIGRATIONS: readonly LegacyRequestMigration[] = [(raw, request) => foldLegacyThinking(request, MODE, raw.suppressThinking)];
 
 export function allPresets(s: Pick<LingoTunerSettings, "userPresets">): Preset[] {

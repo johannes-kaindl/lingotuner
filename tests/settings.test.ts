@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { DEFAULT_SETTINGS, LEGACY_REQUEST_MIGRATIONS, loadSettings, allPresets, upsertUserPreset, removeUserPreset } from "../src/core/settings";
+import { DEFAULT_SETTINGS, LEGACY_REQUEST_MIGRATIONS, loadSettings, loadSettingsChecked, allPresets, upsertUserPreset, removeUserPreset } from "../src/core/settings";
 import { loadRequestSettings as loadKit } from "../src/vendor/kit/sampling-profiles";
 import { NEUTRAL } from "../src/core/dials";
 
@@ -82,5 +82,20 @@ describe("loadSettings — globales Modell abgeloest (Welle 17)", () => {
 
   it("Default-Einstellungen tragen kein globales Modell mehr", () => {
     expect("model" in DEFAULT_SETTINGS).toBe(false);
+  });
+});
+
+describe("loadSettingsChecked — LLM-Teil aus dem Kit (llm-settings)", () => {
+  it("migriert suppressThinking in den Anfrage-Block, auch ohne zweiten Ladeweg in main.ts", () => {
+    expect(loadSettings({ suppressThinking: false }).request.thinking.transform).toBe("low");
+  });
+
+  it("zählt verworfene Endpunkt-Zeilen und Anfrage-Felder", () => {
+    const { settings, dropped } = loadSettingsChecked({ endpoints: [{ url: "http://a" }, { url: 5 }], request: { thinking: { transform: "bogus" } } });
+    expect(settings.endpoints).toEqual([{ url: "http://a" }]);
+    expect(dropped.filter((d) => d === "endpoints")).toHaveLength(1);
+    expect(dropped.some((d) => d.startsWith("request."))).toBe(true);
+    expect(loadSettingsChecked(undefined).dropped).toEqual([]);
+    expect(loadSettings(undefined)).toEqual(DEFAULT_SETTINGS);
   });
 });
