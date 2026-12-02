@@ -126,6 +126,7 @@ const PUNKTE = [
   "C10 Verwerfen fragt nach und raeumt die Runden",
   "P1 Lauf ueberlebt das Schliessen des Panels: Statusleiste zeigt den Lauf, nach dem Wiederoeffnen steht das Ergebnis als Runde",
   "P2 Schliessen mit offener Runde fragt nach; Behalten laesst die Runde stehen",
+  "P3 Befehl „Start tuning“ oeffnet das geschlossene Panel und startet den Lauf auf der Markierung",
   "M1 Settings zeigen den Manager statt der lokalen Liste",
   "M2 Lauf nutzt den Manager-Endpunkt und das Default-Modell",
   "M2b Manager-Lauf nutzt gewaehltes Modell, nicht den Endpunkt-Default (C1)",
@@ -3017,6 +3018,59 @@ async function pruefeSchliessen(cdp: Cdp): Promise<void> {
   }
 }
 
+/** P3 — der Befehl zum Knopf (UI-STANDARD, Befehle 3): bei geschlossenem Panel und Markierung im Editor ausgefuehrt, oeffnet er das Panel und startet den Lauf
+ *  auf genau dieser Markierung. Gemessen an der Sitzung des Halters (Ziel, Eingabe der Runde) und an der Vorschau, gegen einen eigenen Stub. */
+async function pruefeBefehlStart(cdp: Cdp): Promise<void> {
+  const NAME = "P3 Befehl „Start tuning“ oeffnet das geschlossene Panel und startet den Lauf auf der Markierung";
+  const SATZ = "Please send the numbers before lunch.";
+  const stub = await startLlmStub({ models: ["cmd-model"], antwort: () => ({ stuecke: ["Befehlslauf fertig."], takt: 50, model: "cmd-model" }) });
+  let vorher: { eps: unknown } | null = null;
+  try {
+    vorher = await cdp.evaluate<{ eps: unknown }>(`return { eps: app.plugins.plugins[${q(PLUGIN_ID)}].settings.endpoints };`);
+    await cdp.evaluate(`
+      const p = app.plugins.plugins[${q(PLUGIN_ID)}];
+      p.settings.endpoints = [{ url: ${q(stub.url)}, model: "cmd-model" }];
+      await p.saveSettings();
+      p.llm.invalidate();
+      await p.llm.resolve();
+      p.host.discard();
+      app.commands.executeCommandById(${q(`${PLUGIN_ID}:open-panel`)});
+      return { ok: true };
+    `);
+    await pollUntil<{ ok: boolean }>(cdp, `return document.querySelector(".lt-panel .okit-prompt-panel") ? { ok: true } : null;`, 8000, 200);
+    await waehleQuelle(cdp, 0);
+    const lief = await cdp.evaluate<{ befehl: boolean }>(`
+      app.workspace.detachLeavesOfType(${q(VIEW_TYPE)});
+      await new Promise((r) => setTimeout(r, 300));
+      const leaf = app.workspace.getLeavesOfType("markdown").find((l) => l.view.file?.path === ${q(NOTE)});
+      app.workspace.setActiveLeaf(leaf, { focus: true });
+      const ed = leaf.view.editor;
+      ed.setValue(${q(`Davor.
+${SATZ}
+Danach.`)});
+      ed.setSelection({ line: 1, ch: 0 }, { line: 1, ch: ${SATZ.length} });
+      return { befehl: app.commands.executeCommandById(${q(`${PLUGIN_ID}:start-tuning`)}) };
+    `);
+    const fertig = await pollUntil<{ ok: boolean }>(cdp, `const v = document.querySelector(".lt-panel .lt-result"); return v && /Befehlslauf fertig/.test(v.textContent) ? { ok: true } : null;`, 10_000, 250);
+    const sitzung = await cdp.evaluate<{ ziel: string; runden: number; eingabe: string }>(`
+      const s = app.plugins.plugins[${q(PLUGIN_ID)}].host.session();
+      return { ziel: s.target.kind, runden: s.rounds.rounds.length, eingabe: JSON.stringify(s.rounds).includes(${q(SATZ)}) ? "Markierung" : "anderes" };
+    `);
+    record(NAME, lief.befehl !== false && fertig !== null && sitzung.ziel === "selection" && sitzung.runden === 1 && sitzung.eingabe === "Markierung",
+      `Befehl ausgefuehrt ${String(lief.befehl)} · Ergebnis in der Vorschau ${String(fertig !== null)} · Ziel ${sitzung.ziel} · Runden ${sitzung.runden} · Eingabe ${sitzung.eingabe}`);
+  } catch (e) {
+    if (!aufgezeichnet(NAME)) nichtGemessen(NAME, `Messung abgebrochen: ${(e as Error).message}`);
+  } finally {
+    await cdp.evaluate(`
+      const p = app.plugins.plugins[${q(PLUGIN_ID)}];
+      p.host.discard();
+      ${vorher === null ? "" : `p.settings.endpoints = ${JSON.stringify(vorher.eps)}; await p.saveSettings(); p.llm.invalidate(); await p.llm.resolve();`}
+      return { ok: true };
+    `).catch(() => null);
+    await stub.stop();
+  }
+}
+
 async function main(): Promise<void> {
   const argv = process.argv.slice(2);
   if (parseArgs(argv).has("--setup")) { setupVault(); return; }
@@ -3084,6 +3138,7 @@ async function main(): Promise<void> {
     await pruefeClaude(cdp, port);
     await pruefeGlobalesModell(cdp, port);
     await pruefeSchliessen(cdp);
+    await pruefeBefehlStart(cdp);
   } finally {
     await zustand.schliesse();
     if (istAbgebrochen()) return;
