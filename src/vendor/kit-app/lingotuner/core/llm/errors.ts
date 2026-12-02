@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.116.0, src/apps/lingotuner/core/llm/errors.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.117.0, src/apps/lingotuner/core/llm/errors.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 import { classifyShortcutFailure as classifyKitShortcutFailure, type ShortcutFailure } from "../../../../kit/shortcut-failure";
 
 export type TuneError =
