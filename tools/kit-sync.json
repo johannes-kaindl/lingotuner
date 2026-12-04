@@ -1,10 +1,10 @@
 {
   "sources": {
     "obsidian-kit": {
-      "ref": "0.117.0"
+      "ref": "9c24d5f52db95d5fcb7bd9cab97630578079c2bb"
     },
     "code-kit": {
-      "ref": "0.97.0"
+      "ref": "0.103.0"
     }
   },
   "targets": [
@@ -70,7 +70,8 @@
         "filename-policy",
         "regexp-escape",
         "debounce",
-        "is-record"
+        "is-record",
+        "cli-contract"
       ]
     },
     {
@@ -168,7 +169,8 @@
         "plugin-language",
         "open-note",
         "resolve-link",
-        "watch-selection"
+        "watch-selection",
+        "cli-actions"
       ],
       "rewrite": [
         [

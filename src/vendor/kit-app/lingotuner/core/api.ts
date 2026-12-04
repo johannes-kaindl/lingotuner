@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.117.0, src/apps/lingotuner/core/api.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.122.0, src/apps/lingotuner/core/api.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Anbieter-Muster: vault-rag/src/plugin_api.ts (apiVersion, ok-diskriminierte Union, duenner Adapter ueber Deps)
 import { isNoop, normalizeDials, type Dials, type Preset } from "./dials";
 import type { TuneResult } from "./llm/client";
@@ -22,6 +22,11 @@ export interface ApiDeps {
   run(text: string, dials: Dials, note: string, signal?: AbortSignal): Promise<TuneResult>;
 }
 
+/** Die Voreinstellung, die eine Angabe meint: ihre Id oder (eigene) ihr Name, wörtlich. Dieselbe Regel für die API und das CLI. */
+export function findPreset(presets: readonly Preset[], style: string): Preset | undefined {
+  return presets.find((x) => x.id === style || x.label === style);
+}
+
 export function createLingoTunerApi(deps: ApiDeps): LingoTunerApi {
   return {
     apiVersion: LINGOTUNER_API_VERSION,
@@ -29,7 +34,7 @@ export function createLingoTunerApi(deps: ApiDeps): LingoTunerApi {
     async tune(text, style, opts) {
       let dials: Dials;
       if (typeof style === "string") {
-        const p = deps.presets().find((x) => x.id === style || x.label === style);
+        const p = findPreset(deps.presets(), style);
         if (p === undefined) return { ok: false, reason: "unknown-preset" };
         dials = p.dials;
       } else {

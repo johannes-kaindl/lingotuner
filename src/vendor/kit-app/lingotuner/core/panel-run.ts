@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.117.0, src/apps/lingotuner/core/panel-run.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.122.0, src/apps/lingotuner/core/panel-run.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 /** Der Lauf des Panels (Halter-Option `run` des Kit-Rahmens): Eingabe bestimmen, `tune()` des Plugins rufen, Ergebnis als Runde.
  *
  *  Panel und Anbieter-API gehen denselben Ausfuehrungspfad: `tune` ist `LingoTunerPlugin.tune()` (Endpunkt, Overrides, Prompt, Stream, Lab, Logbuch); hier steht nur,

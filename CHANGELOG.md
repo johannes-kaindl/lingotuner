@@ -4,6 +4,10 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Added
+
+- **Command line** (Obsidian 1.12.2 or newer): `lingotuner:status`, `lingotuner:presets`, `lingotuner:preset-save`, `lingotuner:preset-delete`, `lingotuner:connection-test` and `lingotuner:tune`. A run from the command line returns the rewritten text, changes no note and adds no logbook entry; saving and deleting a preset have a dry run.
+
 ### Changed
 
 - LingoTuner’s code moved into the shared library obsidian-kit (app `lingotuner`); the plugin now only wires it up. Behaviour and the provider API (version 1) are unchanged.

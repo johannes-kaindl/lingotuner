@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.117.0, src/apps/lingotuner/obsidian/editor-io.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.122.0, src/apps/lingotuner/obsidian/editor-io.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Die Markierungs-Haelfte ist seit obsidian-kit 0.112.0 der Kit-Baustein `captureSelection` (K1, Welle 38); eigen bleibt die zweite Quelle, die ganze Notiz ohne Frontmatter.
 // Geschrieben wird nur ueber den Rahmen (`acceptPanel`, Ziel `selection`/`file`).
 import { splitFileName } from "../../../kit/rel-path";

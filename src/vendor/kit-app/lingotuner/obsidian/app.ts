@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.117.0, src/apps/lingotuner/obsidian/app.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.122.0, src/apps/lingotuner/obsidian/app.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // LingoTuner — der Ablauf (Welle 41, gehoben aus lingotuner@0.18.0 `src/main.ts`): Einstellungen, Verbindung, Panel, Befehle, Einstellungs-Tab und der EINE Ausführungspfad (`tune`) für Panel und Anbieter-API.
 // Unterschiede zum Träger, mit Grund: die Mitschrift der Auswahl ist der Kit-Baustein `watchSelection`; die Hilfe-Zeile trägt die Kit-Texte; der Name der Quellnotiz kommt aus code-kit `splitFileName`.
 import { splitFileName } from "../../../kit/rel-path";
@@ -14,7 +14,7 @@ import { onEndpointManagerChanged } from "../../../kit-obsidian/endpoint-source"
 import { createLlmConnection, type LlmConnection } from "../../../kit-obsidian/llm-connection";
 import { managerErrorText, resolveLlmConnectionStrings, transportMissingText } from "../../../kit-obsidian/llm-connection-strings";
 import { onLevelFor, thinkingFor } from "../../../kit/sampling-profiles";
-import { DEFAULT_SETTINGS, allPresets, loadSettingsChecked, upsertUserPreset, type LingoTunerSettings } from "../core/settings";
+import { DEFAULT_SETTINGS, allPresets, loadSettingsChecked, removeUserPreset, upsertUserPreset, type LingoTunerSettings } from "../core/settings";
 import { type Dials } from "../core/dials";
 import { buildMessages, withSystemSetting, type ChatMessage } from "../core/prompt";
 import { loadOverrides } from "../core/examples/overrides";
@@ -31,6 +31,8 @@ import { statusBarEnabled } from "../../../kit-obsidian/status-bar-item";
 import { toTuneResult, MODE, type TuneResult } from "../core/llm/client";
 import { classifyNetworkFailure, classifyShortcutFailure } from "../core/llm/errors";
 import { createLingoTunerApi, type LingoTunerApi } from "../core/api";
+import { registerLingotunerCli } from "./cli";
+import type { CliRegistration } from "../../../kit-obsidian/cli-actions";
 import { createShortcutsBridge, type ShortcutsBridge } from "../../../kit-obsidian/shortcuts-bridge";
 import { createShortcutsChatTransport } from "../../../kit-obsidian/chat-transport";
 import { redactExchange } from "../../../kit-obsidian/chat-client";
@@ -67,6 +69,11 @@ export class LingotunerApp {
   /** Quelle und eingefuegter Text des Panels: wie der Halter ueber das Schliessen der Ansicht hinaus. */
   private panelState: { source: SourceKind; freeText: string } = { source: "selection", freeText: "" };
 
+  /** Ausgang der letzten Auflösung (Statusbefehl am CLI, der selbst keinen Server fragt). */
+  endpointState: "unknown" | "resolved" | "none" = "unknown";
+  /** Was die Anmeldung am Obsidian-CLI ergab. */
+  cli: CliRegistration | null = null;
+
   constructor(private readonly plugin: Plugin) {}
 
   get app() { return this.plugin.app; }
@@ -102,7 +109,7 @@ export class LingotunerApp {
       }),
       // Die Verbindung meldet eine geaenderte Aufloesung (Endpunkt, Backend, Familie) — auch die aus den Einstellungen: das offene Panel zeichnet seine Modellzeile neu.
       // Ohne den Rueckruf fehlte die Stufenwahl nach einem Wechsel in den Einstellungen, bis irgendein `refresh()` kam (Smoke ML6). Der Rueckruf loest nicht auf (Kit-Vertrag).
-      onResolved: () => { this.onLlmResolved(); },
+      onResolved: (r) => { this.endpointState = r.config !== null ? "resolved" : "none"; this.onLlmResolved(); },
       // Erst in die Settings schreiben, dann speichern: die Endpunkt-Liste liest ihre Zeilen danach zurueck.
       persist: (patch) => {
         Object.assign(this.settings, patch);
@@ -117,10 +124,7 @@ export class LingotunerApp {
     this.unsubscribeManager = onEndpointManagerChanged(this.app, () => { this.llm.invalidate(); void this.llm.resolve().then(() => { this.panel()?.refreshModelBar(); this.panel()?.reloadModels(); }).catch(() => undefined); });
 
     // Sofort setzen: sobald das Plugin-Objekt in app.plugins.plugins auftaucht, soll `api` da sein.
-    this.api = createLingoTunerApi({
-      presets: () => allPresets(this.settings),
-      run: (text, dials, note, signal) => this.tune({ text, dials, note, signal, quiet: true }),
-    });
+    this.api = this.createApi(true);
 
     const runDeps: TuneRunDeps = {
       dials: () => this.settings.lastDials,
@@ -195,11 +199,8 @@ export class LingotunerApp {
         this.panel()?.refreshControls();
       },
       savePreset: (name) => {
-        const { list, replaced } = upsertUserPreset(this.settings.userPresets, name, this.settings.lastDials);
-        this.settings.userPresets = list;
-        void this.saveSettings();
+        const { replaced } = this.savePreset(name, this.settings.lastDials);
         new Notice(replaced ? t("preset.exists") : t("preset.saved", name));
-        this.panel()?.refreshControls();
       },
       runFromSource,
     }));
@@ -231,6 +232,43 @@ export class LingotunerApp {
       },
     });
     this.plugin.addSettingTab(new LingoTunerSettingTab(this.app, this.plugin, this));
+    this.cli = registerLingotunerCli(this.plugin, this);
+  }
+
+  /** Die Anbieter-API ueber den EINEN Ausfuehrungspfad `tune`. `logbook: false` ist der Weg des CLI: sein Lauf schreibt in keine Notiz. */
+  private createApi(logbook: boolean): LingoTunerApi {
+    return createLingoTunerApi({
+      presets: () => allPresets(this.settings),
+      run: (text, dials, note, signal) => this.tune({ text, dials, note, signal, quiet: true, logbook }),
+    });
+  }
+
+  cliApi(): LingoTunerApi { return this.createApi(false); }
+
+  /** Regler unter einem Namen speichern (Panel und CLI); `replaced`: es gab den Namen schon. */
+  savePreset(name: string, dials: Dials): { replaced: boolean; saved: Promise<void> } {
+    const { list, replaced } = upsertUserPreset(this.settings.userPresets, name, dials);
+    this.settings.userPresets = list;
+    const saved = this.saveSettings();
+    this.panel()?.refreshControls();
+    return { replaced, saved };
+  }
+
+  /** Eine eigene Voreinstellung entfernen (Einstellungen und CLI). */
+  async deletePreset(name: string): Promise<void> {
+    this.settings.userPresets = removeUserPreset(this.settings.userPresets, name);
+    const saved = this.saveSettings();
+    this.panel()?.refreshControls();
+    await saved;
+  }
+
+  /** Text einer Notiz ohne Frontmatter (Quelle „Notiz“ im Panel, `path=` am CLI); `null`, wenn sie sich nicht lesen laesst. */
+  async noteBody(path: string): Promise<string | null> {
+    try {
+      return splitFrontmatter(await readNoteText(obsidianWritePorts(this.app), path)).body;
+    } catch {
+      return null;
+    }
   }
 
   unload(): void {
@@ -283,9 +321,8 @@ export class LingotunerApp {
       case "block":
         return { text: target.body, name: splitFileName(target.path).stem };
       case "file": {
-        const full = await this.readTargetText(target);
-        if (full === null) return { problem: t("source.noNote") };
-        const { body } = splitFrontmatter(full);
+        const body = await this.noteBody(target.path);
+        if (body === null) return { problem: t("source.noNote") };
         return body.trim() === "" ? { problem: t("source.emptyNote") } : { text: body, name: splitFileName(target.path).stem };
       }
       case "other":
@@ -320,7 +357,7 @@ export class LingotunerApp {
   }
 
   /** EIN Ausfuehrungspfad fuer Panel und API: Endpunkt aufloesen → Overrides → Prompt → Stream → Lab → Logbuch. */
-  private async tune(p: { text: string; dials: Dials; note: string; signal?: AbortSignal; quiet?: boolean; onToken?: (t: string) => void; onReasoning?: (t: string) => void; onContentReset?: () => void }): Promise<TuneResult> {
+  private async tune(p: { text: string; dials: Dials; note: string; signal?: AbortSignal; quiet?: boolean; logbook?: boolean; onToken?: (t: string) => void; onReasoning?: (t: string) => void; onContentReset?: () => void }): Promise<TuneResult> {
     const resolved = await this.llm.resolve();
     if (resolved.config === null) {
       // Im Manager-Fall nennt die Aufloesung einen `reason`-Code (`no-endpoint` | `not-found` | `disabled` |
@@ -411,7 +448,7 @@ export class LingotunerApp {
       console.warn(`LingoTuner: ${lab.detail} — Aufzeichnung im Lab ist aus`);
     }
 
-    if (result.ok && this.settings.logbookEnabled) {
+    if (result.ok && this.settings.logbookEnabled && p.logbook !== false) {
       try {
         await appendLogEntry(this.app, this.settings.logbookFolder, { at: new Date(), model: result.model || model, dials: p.dials, note: p.note, input: p.text, output: result.text });
       } catch (e) {

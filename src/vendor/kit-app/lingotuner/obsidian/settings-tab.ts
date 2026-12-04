@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.117.0, src/apps/lingotuner/obsidian/settings-tab.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.122.0, src/apps/lingotuner/obsidian/settings-tab.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 import { errorMessage } from "../../../kit/error-message";
 import { App, Notice, Plugin, PluginSettingTab, Setting, type SettingDefinitionItem } from "obsidian";
 import { t } from "../../../kit/i18n";
@@ -9,7 +9,7 @@ import { SHIPPED_SYSTEM } from "../core/prompt-text";
 import { settingBodyHost } from "../../../kit-obsidian/setting-body-host";
 import { writeShippedTexts } from "../core/examples/overrides";
 import { vaultOverrideWriter } from "./overrides-io";
-import { removeUserPreset, type LingoTunerSettings } from "../core/settings";
+import type { LingoTunerSettings } from "../core/settings";
 import type { LlmConnection } from "../../../kit-obsidian/llm-connection";
 import type { LingoPanelHost } from "./view";
 import { getLang } from "../../../kit/i18n";
@@ -25,6 +25,7 @@ export const LINGOTUNER_REPO = "lingotuner";
 export interface LingoTunerSettingsHost {
   settings: LingoTunerSettings;
   saveSettings(): Promise<void>;
+  deletePreset(name: string): Promise<void>;
   host: LingoPanelHost;
   llm: LlmConnection;
 }
@@ -131,8 +132,7 @@ export class LingoTunerSettingTab extends PluginSettingTab {
       const row = new Setting(host).setName(p.name)
         .setDesc(`${p.dials.directness} · ${p.dials.context} · ${p.dials.social} · ${p.dials.semantics}`);
       row.addExtraButton((b) => b.setIcon("trash-2").setTooltip(t("preset.delete")).onClick(() => {
-        this.owner.settings.userPresets = removeUserPreset(this.owner.settings.userPresets, p.name);
-        void this.owner.saveSettings().then(() => this.update());
+        void this.owner.deletePreset(p.name).then(() => this.update());
       }));
     }
   }

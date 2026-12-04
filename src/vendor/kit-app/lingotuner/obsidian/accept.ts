@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.117.0, src/apps/lingotuner/obsidian/accept.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.122.0, src/apps/lingotuner/obsidian/accept.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 /** Die Schreibwege des Panels und die Meldungen des Uebernehmens (Kit `panel-accept`). Geschrieben wird nur ueber den Rahmen: `acceptPanel` mit Schnappschuss
  *  (`snapshotBeforeWrite`, vom Rahmen gesetzt) und ueber den Editor (Strg+Z).
  *

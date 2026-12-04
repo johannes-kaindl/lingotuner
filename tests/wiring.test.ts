@@ -2,9 +2,10 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it, vi } from "vitest";
 import { findVendoredCss, missingKitCss } from "./vendor/kit/kit-css";
-import { Plugin, makeFakeApp } from "./vendor/kit/obsidian-mock";
+import { Plugin, makeFakeApp, runCli } from "./vendor/kit/obsidian-mock";
 import LingoTunerPlugin from "../src/main";
 import { LINGOTUNER_CSS } from "../src/vendor/kit-app/lingotuner/css";
+import { validateCliEnvelope, validateCliStatus } from "../src/vendor/kit/cli-contract";
 
 describe("main.ts", () => {
   it("mountet die App: Befehle, öffentliche Anbieter-API (apiVersion 1) und die Naht für Treiber", async () => {
@@ -23,6 +24,15 @@ describe("main.ts", () => {
     expect(seam.settings).toBeDefined();
     expect(seam.llm).toBeDefined();
     expect(seam.host).toBeDefined();
+    // Obsidian-CLI: Status und fünf Aktionen sind angemeldet, der Status hält den Vertrag, jede Aktion lehnt einen unbekannten Parameter ab.
+    const actions = ["status", "presets", "preset-save", "preset-delete", "connection-test", "tune"];
+    expect(Object.keys((plugin as unknown as { cliHandlers: Record<string, unknown> }).cliHandlers)).toEqual(actions.map((a) => `lingotuner:${a}`));
+    expect(validateCliStatus(JSON.parse(await runCli(plugin, "lingotuner:status", { format: "json" })))).toEqual([]);
+    for (const a of actions) {
+      const env = JSON.parse(await runCli(plugin, `lingotuner:${a}`, { format: "json", nonsense: "1" })) as { error?: { code: string } };
+      expect(validateCliEnvelope(env)).toEqual([]);
+      expect(env.error?.code).toBe("usage");
+    }
     vi.unstubAllGlobals();
   });
   it("erbt von Plugin", () => {
