@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.122.0, src/apps/lingotuner/obsidian/cli.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.124.0, src/apps/lingotuner/obsidian/cli.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 /** Die Befehle von LingoTuner am Obsidian-CLI (Vertrag: code-kit `cli-contract`, Anmeldung: obsidian-kit `cli-actions`). Jede Aktion übersetzt nur: Getunt wird
  *  über die Anbieter-API (`createLingoTunerApi`, derselbe Ablauf wie das Panel), gespeichert und gelöscht wird über dieselben Methoden wie aus Panel und
  *  Einstellungen. Die Texte sind Englisch und laufen nicht über die Sprachtexte des Plugins. Eine Antwort trägt nie Adresse oder Schlüssel eines Endpunkts und

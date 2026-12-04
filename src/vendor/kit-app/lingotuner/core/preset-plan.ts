@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.122.0, src/apps/lingotuner/core/preset-plan.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.124.0, src/apps/lingotuner/core/preset-plan.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 /** Was Speichern und Löschen einer eigenen Voreinstellung täten, ohne es zu tun (Probelauf am CLI). Geschrieben wird danach über denselben Weg wie aus Panel und Einstellungen. */
 import { BUILTIN_PRESETS, sameDials, userPresetId, type Dials } from "./dials";
 import { upsertUserPreset, type UserPreset } from "./settings";

@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.122.0, src/apps/lingotuner/core/dials.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.124.0, src/apps/lingotuner/core/dials.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 /** Regler-Modell — die einzige Wahrheit ueber Dimensionen, Stufen und Presets.
  *  Obsidian-frei; das Modell bekommt nie eine Zahl, sondern den Stufennamen (prompt-text.ts). */
 import { slugify } from "../../../kit/slug";
