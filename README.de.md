@@ -77,6 +77,64 @@ Das Panel darf während eines Laufs zugehen: der Lauf läuft weiter, die Statusl
 
 <p align="center"><sub>Vorschau anklicken für die volle Größe — die vier Regler mit ihren Stufennamen</sub></p>
 
+## Kommandozeile
+
+Das Plugin ergänzt Befehle an Obsidians Kommandozeile (sie muss in Obsidians allgemeinen Einstellungen eingeschaltet sein; es gibt sie seit Obsidian 1.12.2, und dieses Plugin braucht ohnehin 1.15.1). Aufruf `obsidian <befehl>`, gegen die laufende Desktop-App; die Antworten sind englisch. Ein Plugin-Befehl in einem Vault, der nicht der Standard-Vault ist, braucht `vault=<Name>` **vor** dem Befehl, sonst kommt `Error: Command … not found`. Der Exit-Code der Kommandozeile ist auch bei Fehlern 0: Ein Fehler ist eine Zeile `Error: …` auf der Standardausgabe, mit `format=json` (für Skripte) ist es `"ok": false`.
+
+| Befehl | Parameter | Wirkung |
+|---|---|---|
+| `lingotuner:status` | | Nennt die Befehle, die Regler wie sie stehen, Zähler und Schalter und ob die letzte Suche nach einem Endpunkt einen fand. Fragt keinen Server |
+| `lingotuner:presets` | `limit=` (Vorgabe 50) | Liest: eingebaute und eigene Presets mit ihren vier Reglern |
+| `lingotuner:preset-save` | `name=`; `directness=`, `context=`, `social=`, `semantics=` (-2 bis 2; weggelassen: der Regler des Panels); `dry-run` | Speichert ein eigenes Preset oder ersetzt das gleichen Namens |
+| `lingotuner:preset-delete` | `id=` (Name oder Id); `dry-run` | Löscht ein eigenes Preset, ohne Rückfrage, wie der Knopf in den Einstellungen |
+| `lingotuner:connection-test` | | Fragt den Endpunkt, ob er antwortet, wie viele Modelle er nennt und welches genommen würde |
+| `lingotuner:tune` | genau eines von `input=`, `path=`, `file=`; `preset=` **oder** `directness=`, `context=`, `social=`, `semantics=` (weggelassen: 0, die Regler des Panels werden nicht gelesen); `note=` | Schreibt den Text oder den Rumpf der Notiz über das Modell um und antwortet mit dem Ergebnis. Keine Notiz wird geändert |
+
+`path=` ist ein genauer Pfad ab der Vault-Wurzel, `file=` wird wie ein Wikilink aufgelöst; die Eigenschaften einer Notiz werden nicht mitgeschickt. Der freie Text heißt `input=`, nicht `text=`: Ohne `format=` liest Obsidians Kommandozeile einen Parameter namens `text` als Kurzform von `format=text` und verwirft seinen Wert. Ein Lauf braucht etwas zu tun (einen Regler ungleich 0 oder eine Anmerkung).
+
+```text
+$ obsidian lingotuner:presets
+4 built-in presets and 1 own preset.
+neutral (built-in, Neutral): directness 0, context 0, social 0, semantics 0
+clarity (built-in, Maximum clarity): directness -2, context -2, social -2, semantics -2
+collegial (built-in, Collegial): directness -1, context 0, social 1, semantics 0
+polite (built-in, Extremely polite): directness 2, context 1, social 2, semantics 1
+user-proof-memo (own, Proof Memo): directness 1, context 0, social 2, semantics 0
+```
+
+Ein Lauf als Text und als Umschlag (die Antworten stammen von einem Platzhalter-Dienst des Tests, nicht von einem Modell):
+
+```text
+$ obsidian lingotuner:tune input="Send me the documents." preset=clarity
+Tuned the given text with preset clarity, model stand-in-writer: 62 characters; no note was changed. The logbook is on, but a run at the command line adds no entry.
+Rewritten by the stand-in.
+properties-seen:no
+remark-seen:no
+
+$ obsidian lingotuner:tune path=notes/Request.md social=1 note="invented remark" format=json
+{"contract":1,"ok":true,"command":"lingotuner:tune","effect":"none","paths":[],"data":{"source":"note","path":"notes/Request.md","dials":{"directness":0,"context":0,"social":1,"semantics":0},"with_note":true,"model":"stand-in-writer","truncated":false,"logbook_written":false,"text":"Rewritten by the stand-in.\n\nproperties-seen:no\n\nremark-seen:yes"}}
+```
+
+Die Textform lässt die Leerzeilen zwischen Absätzen weg; `data.text` bei `format=json` ist das Ergebnis im Wortlaut.
+
+```text
+$ obsidian lingotuner:preset-save name="Proof Short" social=-2 dry-run format=json
+{"contract":1,"ok":true,"command":"lingotuner:preset-save","effect":"none","paths":[],"dry_run":true,"planned":{"effect":"changed","paths":[]},"state_only":true,"data":{"id":"user-proof-short","name":"Proof Short","dials":{"directness":1,"context":-1,"social":-2,"semantics":0},"replaced":false}}
+
+$ obsidian lingotuner:preset-delete id=clarity format=json
+{"contract":1,"ok":false,"command":"lingotuner:preset-delete","error":{"code":"refused","message":"clarity is a built-in preset and cannot be deleted"}}
+
+$ obsidian lingotuner:connection-test format=json
+{"contract":1,"ok":true,"command":"lingotuner:connection-test","effect":"none","paths":[],"data":{"reachable":true,"source":"own-list","models":2,"model":"stand-in-writer"}}
+
+$ obsidian lingotuner:tune input=probe-fail preset=clarity format=json
+{"contract":1,"ok":false,"command":"lingotuner:tune","error":{"code":"failed","message":"the endpoint answered with HTTP status 500","hint":"lingotuner:connection-test checks the endpoint."}}
+```
+
+- **Warten:** `tune` wartet bis zu 240 Sekunden auf das Modell und `connection-test` bis zu 60 Sekunden; dann gibt der Befehl auf und antwortet mit einem Fehler. Wie lange ein Lauf mit einem echten Modell dauert, ist an der Kommandozeile nicht gemessen.
+- **Was den Vault verlässt oder sich außerhalb von `paths` ändert:** `tune` schickt den Text an den Endpunkt des Plugins, wie ein Lauf im Panel, und meldet den Aufruf an LLM Lab, falls das Plugin installiert ist. Ein Logbuch-Eintrag entsteht nicht, auch bei eingeschaltetem Logbuch. Ist der Endpunkt ein Apple-Kurzbefehl, öffnet der Lauf diesen Kurzbefehl. `preset-save` und `preset-delete` ändern nur die Einstellungen des Plugins.
+- **Bleibt in der App:** ein Ergebnis in eine Notiz übernehmen (Markierung oder Notiz ersetzen, neue Notiz), weil das Panel es erst zeigt; Endpunkte und Schlüssel; die Auslieferungstexte in einen Ordner schreiben.
+
 ## Konfiguration
 
 **Einstellungen → Community-Plugins → LingoTuner**, gegliedert in Verbindung, Stil und Ausgabe:

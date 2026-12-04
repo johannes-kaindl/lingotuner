@@ -44,6 +44,8 @@ src/vendor/kit-obsidian/    Kit-Module mit `obsidian`-Import
 
 **Das Panel ist der Kit-Rahmen** (`buildPromptPanel`, acht Stationen; Halter `createPromptPanelHost` in `obsidian/app.ts`, er hält Lauf, Sitzung und Anmerkung über das Schließen hinaus). Das Plugin setzt nur Slots ein: Regler und Quelle (`controls.ts`), Vorschau mit Kopierknopf, Rundentexte, Schreibwege (`accept.ts`). Neben dem Rahmen wird nichts nachgebaut; fehlt dem Rahmen etwas, geht eine Bestellung ans Kit.
 
+**Befehle am Obsidian-CLI** (`obsidian/cli.ts` der App): `status`, `presets`, `preset-save`, `preset-delete`, `connection-test`, `tune`; gebaut und am echten CLI bewiesen (50/50), ungetaggt, Release liegt beim Dach. Ein Lauf vom CLI schreibt keine Notiz und kein Logbuch. Kein Parameter darf `text` oder `json` heißen: das CLI liest ihn ohne `format=` als Kurzform von `format=`.
+
 ### Kit-first-Befund
 
 Tabelle der Übernahmen, Herkunftsstempel-Regel und die vier Spec-Abweichungen: `docs/internal/KIT-FIRST.md`. Auslöser: ein Baustein wird neu gebaut, ersetzt oder vendored.
