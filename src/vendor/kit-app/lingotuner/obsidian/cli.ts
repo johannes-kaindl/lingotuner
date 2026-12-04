@@ -189,9 +189,9 @@ interface TuneRequest {
 
 /** Alles, was ohne Server entscheidbar ist: genau eine Quelle, Voreinstellung oder Regler, und etwas zu tun. */
 function tuneRequest(host: LingotunerCliHost, call: CliCall): TuneRequest {
-  const text = nonEmpty(call.values, "text");
+  const text = nonEmpty(call.values, "input");
   const target = call.target;
-  if ((text !== undefined) === (target !== null)) throw new CliActionError("usage", "give exactly one source: text=, path= or file=");
+  if ((text !== undefined) === (target !== null)) throw new CliActionError("usage", "give exactly one source: input=, path= or file=");
   const wanted = nonEmpty(call.values, "preset");
   const note = nonEmpty(call.values, "note") ?? "";
   const own = dialsOf(call.values, NEUTRAL);
@@ -351,11 +351,12 @@ export function lingotunerCliActions(host: LingotunerCliHost): CliAction[] {
     },
     {
       name: "tune",
-      description: `Rewrite a text (text=) or the body of a note (path= or file=) with a preset or dials through the language model, the same run as the panel, and answer with the result. No note is changed and no logbook entry is added; taking a result into a note stays in the panel. The text goes to the endpoint of the plugin, and the call is reported to LLM Lab if that plugin is installed. Waits up to ${TUNE_TIMEOUT_MS / 1000} s and then ends with an error.`,
+      description: `Rewrite a text (input=) or the body of a note (path= or file=) with a preset or dials through the language model, the same run as the panel, and answer with the result. No note is changed and no logbook entry is added; taking a result into a note stays in the panel. The text goes to the endpoint of the plugin, and the call is reported to LLM Lab if that plugin is installed. Waits up to ${TUNE_TIMEOUT_MS / 1000} s and then ends with an error.`,
       writes: false,
       scope: ["path", "file"],
       params: [
-        { name: "text", value: "<text>", description: "The text to rewrite (instead of path= or file=)." },
+        // Nicht `text=`: Ohne `format=` liest das Obsidian-CLI einen Parameter namens `text` oder `json` als Kurzform von `format=` und verwirft ihn (gemessen 2026-12-04, Obsidian 1.16.0).
+        { name: "input", value: "<text>", description: "The text to rewrite (instead of path= or file=)." },
         { name: "preset", value: "<id|name>", description: "A preset by id or name (instead of single dials)." },
         ...dialParams("Left out: 0 (neutral); the sliders of the panel are not read."),
         { name: "note", value: "<text>", description: "A free remark for this run, like the remark field of the panel." },
