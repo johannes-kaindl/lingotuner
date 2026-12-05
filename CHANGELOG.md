@@ -6,6 +6,7 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ### Added
 
+- When a rewrite targets a note, the footer of the panel has the button “Versions of this file”: it shows the versions saved before earlier rewrites and brings one back.
 - **Command line** (Obsidian 1.12.2 or newer): `lingotuner:status`, `lingotuner:presets`, `lingotuner:preset-save`, `lingotuner:preset-delete`, `lingotuner:connection-test` and `lingotuner:tune`. A run from the command line returns the rewritten text, changes no note and adds no logbook entry; saving and deleting a preset have a dry run.
 
 ### Changed
@@ -13,6 +14,7 @@ All notable changes to this project are documented here. The format follows [Kee
 - LingoTuner’s code moved into the shared library obsidian-kit (app `lingotuner`); the plugin now only wires it up. Behaviour and the provider API (version 1) are unchanged.
 - The help link at the top of the settings page is the same shared line as in the other plugins.
 - The connection and preset blocks in the settings use the same padding and divider lines as the neighbouring rows (shared library obsidian-kit 0.117.0).
+- Vendored from obsidian-kit 0.131.0 and code-kit 0.109.0.
 
 ## [0.18.0] — 2026-12-02
 

@@ -1,10 +1,10 @@
 {
   "sources": {
     "obsidian-kit": {
-      "ref": "0.124.0"
+      "ref": "0.131.0"
     },
     "code-kit": {
-      "ref": "0.103.0"
+      "ref": "0.109.0"
     }
   },
   "targets": [
@@ -71,7 +71,22 @@
         "regexp-escape",
         "debounce",
         "is-record",
-        "cli-contract"
+        "cli-contract",
+        "change-review",
+        "clip-context",
+        "code-spans",
+        "critic-compare",
+        "critic-markup",
+        "critic-proposal",
+        "critic-review",
+        "diff",
+        "fnv1a",
+        "fold-case",
+        "format-bytes",
+        "run-manifest",
+        "sha256",
+        "text-anchor",
+        "word-diff"
       ]
     },
     {
@@ -89,7 +104,10 @@
         "frontmatter",
         "filename-sanitizer-source",
         "link-target",
-        "llm-settings"
+        "llm-settings",
+        "link-retarget",
+        "vault-path",
+        "vault-write-guard"
       ],
       "rewrite": [
         [
@@ -170,7 +188,17 @@
         "open-note",
         "resolve-link",
         "watch-selection",
-        "cli-actions"
+        "cli-actions",
+        "change-review",
+        "change-review-strings",
+        "insert-at-cursor",
+        "redline",
+        "redline-strings",
+        "review-list",
+        "run-restore-modal",
+        "run-snapshot",
+        "snapshot-browser",
+        "snapshot-strings"
       ],
       "rewrite": [
         [

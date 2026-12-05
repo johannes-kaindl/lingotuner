@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.124.0, src/apps/lingotuner/core/examples/overrides.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.131.0, src/apps/lingotuner/core/examples/overrides.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 /** Override-Ordner im Vault: „leer heisst Auslieferungsstand" (REGISTRY, n=2: yijing-oracle, koda-agent).
  *  Kein Automatismus kopiert den Auslieferungsstand hinein — nur der Knopf in den Settings. */
 import { DIMENSIONS, type Dimension } from "../dials";

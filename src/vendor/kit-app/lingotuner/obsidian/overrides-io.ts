@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.124.0, src/apps/lingotuner/obsidian/overrides-io.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.131.0, src/apps/lingotuner/obsidian/overrides-io.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 import { normalizePath, type App } from "obsidian";
 import type { OverrideReader, OverrideWriter } from "../core/examples/overrides";
 import { ensureDir } from "../../../kit/ensure-dir";
