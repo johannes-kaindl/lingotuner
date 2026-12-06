@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.135.0, src/apps/lingotuner/strings.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.136.0, src/apps/lingotuner/strings.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // LingoTuner — UI-Texte (EN kanonisch, DE Übersetzung; Kit-Konvention `…_STRINGS_EN/DE`). Aus lingotuner@0.18.0 `src/i18n/strings.ts` gehoben (Welle 41).
 // EN und DE MÜSSEN dieselben Schlüssel tragen und jeder Schlüssel braucht einen Leser (Tests `tests/apps/lingotuner/strings*.test.ts`). Entfallen gegenüber dem Träger: die vier `set.help.*` (die Hilfe-Zeile nimmt die Kit-Texte, `helpSettingDefinitionFor`).
 export const LINGOTUNER_STRINGS_EN: Record<string, string> = {

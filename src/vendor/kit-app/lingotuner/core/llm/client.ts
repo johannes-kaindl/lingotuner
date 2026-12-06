@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.135.0, src/apps/lingotuner/core/llm/client.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.136.0, src/apps/lingotuner/core/llm/client.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 import { DEFAULT_IDLE_TIMEOUT_MS, JIT_FIRST_CHUNK_TIMEOUT_MS, type ChatResult, type ChatTiming } from "../../../../kit-obsidian/chat-client";
 import type { NoEndpointResult } from "../../../../kit-obsidian/llm-connection";
 import type { ShortcutTransportConfig } from "../../../../kit/endpoint-source";

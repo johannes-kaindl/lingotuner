@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.135.0, src/apps/lingotuner/css.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.136.0, src/apps/lingotuner/css.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // LingoTuner — das CSS des Plugins (Welle 41): die Kit-Konstanten der Bausteine, die das Panel und der Einstellungs-Tab zeichnen, danach die eigenen Regeln (Station 3 und Vorschau). Das Kit injiziert kein CSS: das Plugin
 // kopiert `LINGOTUNER_CSS` mit Kopf in seine `styles.css`; der Verdrahtungstest des Plugins vergleicht beide und prüft, dass jede `*_CSS`-Konstante der vendorten Bausteine darin steht. Nur Theme-Variablen (UI-STANDARD §3).
 import { CHAT_HOST_CSS } from "../../kit-obsidian/chat-host";
@@ -17,6 +17,11 @@ import { STREAM_AREA_CSS } from "../../kit-obsidian/stream-area";
 import { SYSTEM_PROMPT_SETTING_CSS } from "../../kit-obsidian/system-prompt-setting";
 import { THINKING_CONTROL_CSS } from "../../kit-obsidian/thinking-control";
 import { VERSION_LIST_CSS } from "../../kit-obsidian/version-list";
+import { CHANGE_REVIEW_CSS } from "../../kit-obsidian/change-review";
+import { REDLINE_CSS } from "../../kit-obsidian/redline";
+import { REVIEW_LIST_CSS } from "../../kit-obsidian/review-list";
+import { SETTING_BODY_HOST_CSS } from "../../kit-obsidian/setting-body-host";
+import { SNAPSHOT_BROWSER_CSS } from "../../kit-obsidian/snapshot-browser";
 
 /** Die eigenen Regeln des Panels (Präfix lt-). */
 export const LINGOTUNER_PANEL_CSS = `/* ── Eigene Regeln: Station 3 des Kit-Rahmens (Quelle, Voreinstellungen, Regler) und die Vorschau des Ergebnisses ── */
@@ -92,5 +97,15 @@ export const LINGOTUNER_CSS: string = [
   THINKING_CONTROL_CSS.trim(),
   "/* Kit: VERSION_LIST_CSS (src/obsidian/version-list.ts). */",
   VERSION_LIST_CSS.trim(),
+  "/* Kit: CHANGE_REVIEW_CSS (src/obsidian/change-review.ts). */",
+  CHANGE_REVIEW_CSS.trim(),
+  "/* Kit: REDLINE_CSS (src/obsidian/redline.ts). */",
+  REDLINE_CSS.trim(),
+  "/* Kit: REVIEW_LIST_CSS (src/obsidian/review-list.ts). */",
+  REVIEW_LIST_CSS.trim(),
+  "/* Kit: SETTING_BODY_HOST_CSS (src/obsidian/setting-body-host.ts). */",
+  SETTING_BODY_HOST_CSS.trim(),
+  "/* Kit: SNAPSHOT_BROWSER_CSS (src/obsidian/snapshot-browser.ts). */",
+  SNAPSHOT_BROWSER_CSS.trim(),
   LINGOTUNER_PANEL_CSS.trim(),
 ].join("\n") + "\n";

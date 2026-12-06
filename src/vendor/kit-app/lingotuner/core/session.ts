@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.135.0, src/apps/lingotuner/core/session.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.136.0, src/apps/lingotuner/core/session.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 /** Runden-Verlauf mit Rueckwahl. Jede Runde haelt Eingabe UND Ergebnis; der aktive Index
  *  bestimmt, was gezeigt, geschrieben und nachgeschaerft wird. Nichts wird abgeschnitten:
  *  Nachschaerfen ist Probieren, und der dritte Versuch kann schlechter sein als der erste.

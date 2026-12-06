@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.135.0, src/apps/lingotuner/core/prompt-text.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.136.0, src/apps/lingotuner/core/prompt-text.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 /** Prosa fuer das Modell — getrennt von den UI-Strings (die sind kurz, das hier ist Anweisung).
  *  Die Anweisungssprache ist die UI-Sprache; die Sprache des TEXTES bleibt, was sie ist
  *  (Invariante 1). Muster: obsidian-transmute/src/core/llm/prompt.ts (Zielsprache benennen). */
