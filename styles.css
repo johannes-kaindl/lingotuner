@@ -1,4 +1,4 @@
-/* LingoTuner — styles. Kopie der Kit-Konstanten LINGOTUNER_CSS, SETTING_BODY_HOST_CSS, CHANGE_REVIEW_CSS, REDLINE_CSS, REVIEW_LIST_CSS, SNAPSHOT_BROWSER_CSS (obsidian-kit 0.131.0, src/apps/lingotuner/css.ts und die Bausteine unter src/obsidian/); nicht hier ändern, sondern im Kit, dann `npm run styles`. */
+/* LingoTuner — styles. Kopie der Kit-Konstanten LINGOTUNER_CSS, SETTING_BODY_HOST_CSS, CHANGE_REVIEW_CSS, REDLINE_CSS, REVIEW_LIST_CSS, SNAPSHOT_BROWSER_CSS (obsidian-kit 0.135.0, src/apps/lingotuner/css.ts und die Bausteine unter src/obsidian/); nicht hier ändern, sondern im Kit, dann `npm run styles`. */
 /* Nur Theme-CSS-Variablen (UI-STANDARD). Praefix lt-. Kein !important. */
 /* Kit: CHAT_HOST_CSS (src/obsidian/chat-host.ts). */
 /* Host-Abstand im Hauptbereich auf dem Handy (0.76.0, Befund der Realprobe am iPhone: 215 px leere Fläche zwischen Senden und Tastatur). Die schwebende Navigationsleiste liegt über dem unteren Rand und braucht Platz
@@ -172,6 +172,16 @@
 @container okit-model-bar (width < 340px) { .okit-model-bar .okit-thinking-control select { width: calc(var(--size-2-3) + var(--size-4-6) + 1.2em); min-width: 0; padding-inline: var(--size-2-3) var(--size-4-6); text-overflow: clip; } }
 @container okit-model-bar (width < 200px) { .okit-model-bar-row { flex-wrap: wrap; } }
 .okit-model-bar-status { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; border: 0; overflow: hidden; white-space: nowrap; }
+/* Kit: NAMED_LIST_SETTINGS_CSS (src/obsidian/named-list-settings.ts). */
+.okit-named-list-row > .setting-item-info { cursor: pointer; }
+.okit-named-list-wide { flex-wrap: wrap; }
+.okit-named-list-wide > .setting-item-info { flex: 1 1 100%; margin-inline-end: 0; }
+.okit-named-list-wide > .setting-item-control { flex: 1 1 100%; }
+.okit-named-list-wide > .setting-item-control > input[type="text"], .okit-named-list-wide > .setting-item-control > textarea { width: 100%; box-sizing: border-box; }
+.okit-named-list-wide > .setting-item-control > textarea { resize: vertical; }
+.okit-named-list-modal [aria-invalid="true"], .okit-named-list-modal [aria-invalid="true"]:focus { border-color: var(--text-error); }
+.okit-named-list-error { margin: var(--size-4-1) 0; color: var(--text-error); font-size: var(--font-ui-small); }
+.okit-named-list-error:empty { display: none; }
 /* Kit: PROMPT_PANEL_CSS (src/obsidian/prompt-panel.ts). */
 /* Auftrags-Fenster (buildPromptPanel): nur Theme-Variablen und Obsidians Größenvariablen. Die Kit-Bausteine darin (Modellzeile, Antwortbereich, Rundenliste, Status) bringen ihr Aussehen aus ihren eigenen Konstanten mit. */
 /* Obsidian blendet is-hidden nicht global aus: jeder Baustein setzt die Regel selbst. */
@@ -462,6 +472,8 @@ textarea.okit-prompt-field { resize: vertical; min-height: calc(var(--size-4-12)
   }
   body:not(.is-mobile) .setting-item .setting-item-control .okit-segmented[role="radiogroup"] button.okit-segmented-btn { min-height: var(--input-height); }
 }
+/* Kit: SETTINGS_OVERVIEW_CSS (src/obsidian/settings-overview.ts). */
+.okit-overview-warning .okit-status { font-size: var(--font-ui-medium); color: var(--text-normal); }
 /* Kit: STATUS_INDICATOR_CSS (src/obsidian/status-indicator.ts). */
 .okit-status { display: flex; gap: var(--size-2-2); align-items: center; font-size: var(--font-ui-small); color: var(--text-muted); }
 .okit-status-icon { display: inline-flex; align-items: center; }

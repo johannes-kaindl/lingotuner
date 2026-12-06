@@ -4,6 +4,10 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Changed
+
+- The settings page is now an overview with sections (Style, Saved presets, Storage, Appearance, Connection) and a help line on top. Your own presets are a list of rows; each opens in a window for editing. Stored values keep working; no keys change.
+
 ### Added
 
 - When a rewrite targets a note, the footer of the panel has the button “Versions of this file”: it shows the versions saved before earlier rewrites and brings one back.

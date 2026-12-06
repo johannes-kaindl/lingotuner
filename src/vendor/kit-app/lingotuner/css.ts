@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.131.0, src/apps/lingotuner/css.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.135.0, src/apps/lingotuner/css.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // LingoTuner — das CSS des Plugins (Welle 41): die Kit-Konstanten der Bausteine, die das Panel und der Einstellungs-Tab zeichnen, danach die eigenen Regeln (Station 3 und Vorschau). Das Kit injiziert kein CSS: das Plugin
 // kopiert `LINGOTUNER_CSS` mit Kopf in seine `styles.css`; der Verdrahtungstest des Plugins vergleicht beide und prüft, dass jede `*_CSS`-Konstante der vendorten Bausteine darin steht. Nur Theme-Variablen (UI-STANDARD §3).
 import { CHAT_HOST_CSS } from "../../kit-obsidian/chat-host";
@@ -6,10 +6,12 @@ import { COLLAPSIBLE_CSS } from "../../kit-obsidian/collapsible";
 import { COPY_BUTTON_CSS } from "../../kit-obsidian/copy-button";
 import { ENDPOINT_LIST_CSS } from "../../kit-obsidian/endpoint-list";
 import { MODEL_BAR_CSS } from "../../kit-obsidian/model-bar";
+import { NAMED_LIST_SETTINGS_CSS } from "../../kit-obsidian/named-list-settings";
 import { PROMPT_PANEL_CSS } from "../../kit-obsidian/prompt-panel";
 import { PROMPT_TEXT_CSS } from "../../kit-obsidian/prompt-text";
 import { REQUEST_SECTION_CSS } from "../../kit-obsidian/request-section";
 import { SEGMENTED_CONTROL_CSS } from "../../kit-obsidian/segmented-control";
+import { SETTINGS_OVERVIEW_CSS } from "../../kit-obsidian/settings-overview";
 import { STATUS_INDICATOR_CSS } from "../../kit-obsidian/status-indicator";
 import { STREAM_AREA_CSS } from "../../kit-obsidian/stream-area";
 import { SYSTEM_PROMPT_SETTING_CSS } from "../../kit-obsidian/system-prompt-setting";
@@ -68,6 +70,8 @@ export const LINGOTUNER_CSS: string = [
   ENDPOINT_LIST_CSS.trim(),
   "/* Kit: MODEL_BAR_CSS (src/obsidian/model-bar.ts). */",
   MODEL_BAR_CSS.trim(),
+  "/* Kit: NAMED_LIST_SETTINGS_CSS (src/obsidian/named-list-settings.ts). */",
+  NAMED_LIST_SETTINGS_CSS.trim(),
   "/* Kit: PROMPT_PANEL_CSS (src/obsidian/prompt-panel.ts). */",
   PROMPT_PANEL_CSS.trim(),
   "/* Kit: PROMPT_TEXT_CSS (src/obsidian/prompt-text.ts). */",
@@ -76,6 +80,8 @@ export const LINGOTUNER_CSS: string = [
   REQUEST_SECTION_CSS.trim(),
   "/* Kit: SEGMENTED_CONTROL_CSS (src/obsidian/segmented-control.ts). */",
   SEGMENTED_CONTROL_CSS.trim(),
+  "/* Kit: SETTINGS_OVERVIEW_CSS (src/obsidian/settings-overview.ts). */",
+  SETTINGS_OVERVIEW_CSS.trim(),
   "/* Kit: STATUS_INDICATOR_CSS (src/obsidian/status-indicator.ts). */",
   STATUS_INDICATOR_CSS.trim(),
   "/* Kit: STREAM_AREA_CSS (src/obsidian/stream-area.ts). */",

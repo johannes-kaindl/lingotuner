@@ -1,10 +1,10 @@
 {
   "sources": {
     "obsidian-kit": {
-      "ref": "0.131.0"
+      "ref": "0.135.0"
     },
     "code-kit": {
-      "ref": "0.109.0"
+      "ref": "0.115.0"
     }
   },
   "targets": [
@@ -86,7 +86,9 @@
         "run-manifest",
         "sha256",
         "text-anchor",
-        "word-diff"
+        "word-diff",
+        "fence-body",
+        "text-clip"
       ]
     },
     {
@@ -198,7 +200,9 @@
         "run-restore-modal",
         "run-snapshot",
         "snapshot-browser",
-        "snapshot-strings"
+        "snapshot-strings",
+        "named-list-settings",
+        "settings-overview"
       ],
       "rewrite": [
         [

@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.131.0, src/apps/lingotuner/strings.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.135.0, src/apps/lingotuner/strings.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // LingoTuner — UI-Texte (EN kanonisch, DE Übersetzung; Kit-Konvention `…_STRINGS_EN/DE`). Aus lingotuner@0.18.0 `src/i18n/strings.ts` gehoben (Welle 41).
 // EN und DE MÜSSEN dieselben Schlüssel tragen und jeder Schlüssel braucht einen Leser (Tests `tests/apps/lingotuner/strings*.test.ts`). Entfallen gegenüber dem Träger: die vier `set.help.*` (die Hilfe-Zeile nimmt die Kit-Texte, `helpSettingDefinitionFor`).
 export const LINGOTUNER_STRINGS_EN: Record<string, string> = {
@@ -34,7 +34,6 @@ export const LINGOTUNER_STRINGS_EN: Record<string, string> = {
   "preset.namePlaceholder": "Preset name",
   "preset.cancel": "Cancel",
   "preset.saved": "Preset saved: {0}",
-  "preset.delete": "Delete preset",
   "preset.exists": "A preset with this name exists — it was replaced.",
 
   "dial.directness": "Directness",
@@ -123,9 +122,7 @@ export const LINGOTUNER_STRINGS_EN: Record<string, string> = {
   "error.shortcut.error": "The Apple Intelligence shortcut failed: {0}",
   "error.overrideFile": "Override file could not be read, shipped text used: {0}",
 
-  "set.groupConnection": "Connection",
   "set.groupStyle": "Style",
-  "set.groupOutput": "Output",
   "src.appleHint": "Apple Intelligence (on-device) runs through a Shortcut: the answer arrives all at once, not streamed, is limited to about 4096 tokens, and Shortcuts briefly comes to the front. The model is fixed by the shortcut, so leave the model field empty.",
   "set.overrideFolder": "Override folder",
   "set.overrideFolderDesc": "Optional vault folder that may replace the shipped system prompt (system.md) and single example pairs (<dimension>_<level>.md). Empty means shipped text. system.md applies only while the system prompt field above is empty.",
@@ -135,8 +132,12 @@ export const LINGOTUNER_STRINGS_EN: Record<string, string> = {
   "set.overrideWritten": "{0} files written to {1}.",
   "set.overrideWriteFailed": "Could not write the shipped texts: {0}",
   "set.presets": "Saved presets",
+  "set.areaStyleDesc": "System prompt and override texts",
+  "set.areaPresetsDesc": "Your own dial combinations",
+  "set.presetsNone": "No saved presets yet. Save one from the panel.",
+  "set.presetName": "Name",
+  "set.presetNameTaken": "A preset with this name already exists.",
   "set.presetsDesc": "Your own dial combinations. Save new ones from the panel.",
-  "set.presetsNone": "No saved presets yet.",
   "set.logbook": "Logbook",
   "set.logbookDesc": "Append every run (dials, note, original, result) to a monthly note.",
   "set.logbookFolder": "Logbook folder",
@@ -189,7 +190,6 @@ export const LINGOTUNER_STRINGS_DE: Record<string, string> = {
   "preset.namePlaceholder": "Name des Presets",
   "preset.cancel": "Abbrechen",
   "preset.saved": "Preset gespeichert: {0}",
-  "preset.delete": "Preset löschen",
   "preset.exists": "Ein Preset mit diesem Namen gab es schon — es wurde ersetzt.",
 
   "dial.directness": "Direktheit",
@@ -278,9 +278,7 @@ export const LINGOTUNER_STRINGS_DE: Record<string, string> = {
   "error.shortcut.error": "Der Apple-Intelligence-Kurzbefehl ist fehlgeschlagen: {0}",
   "error.overrideFile": "Override-Datei nicht lesbar, Auslieferungstext verwendet: {0}",
 
-  "set.groupConnection": "Verbindung",
   "set.groupStyle": "Stil",
-  "set.groupOutput": "Ausgabe",
   "src.appleHint": "Apple Intelligence (on-device) läuft über einen Kurzbefehl: Die Antwort kommt auf einmal statt im Stream, ist auf etwa 4096 Token begrenzt, und die Kurzbefehle-App springt kurz in den Vordergrund. Das Modell legt der Kurzbefehl fest, das Modellfeld bleibt deshalb leer.",
   "set.overrideFolder": "Override-Ordner",
   "set.overrideFolderDesc": "Optionaler Vault-Ordner, der den ausgelieferten System-Prompt (system.md) und einzelne Beispielpaare (<dimension>_<stufe>.md) ersetzen darf. Leer heißt Auslieferungsstand. system.md gilt nur, solange das Feld „Systemprompt“ darüber leer ist.",
@@ -290,8 +288,12 @@ export const LINGOTUNER_STRINGS_DE: Record<string, string> = {
   "set.overrideWritten": "{0} Dateien nach {1} geschrieben.",
   "set.overrideWriteFailed": "Die Auslieferungstexte konnten nicht geschrieben werden: {0}",
   "set.presets": "Gespeicherte Presets",
+  "set.areaStyleDesc": "Systemprompt und Override-Texte",
+  "set.areaPresetsDesc": "Deine eigenen Regler-Kombinationen",
+  "set.presetsNone": "Noch keine gespeicherten Presets. Speichere eines im Panel.",
+  "set.presetName": "Name",
+  "set.presetNameTaken": "Ein Preset mit diesem Namen gibt es schon.",
   "set.presetsDesc": "Deine eigenen Regler-Kombinationen. Neue werden im Panel gespeichert.",
-  "set.presetsNone": "Noch keine gespeicherten Presets.",
   "set.logbook": "Logbuch",
   "set.logbookDesc": "Jeden Lauf (Regler, Anmerkung, Original, Ergebnis) an eine Monatsnotiz anhängen.",
   "set.logbookFolder": "Logbuch-Ordner",

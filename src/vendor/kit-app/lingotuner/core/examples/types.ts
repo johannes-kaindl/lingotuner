@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.131.0, src/apps/lingotuner/core/examples/types.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.135.0, src/apps/lingotuner/core/examples/types.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 import type { Dimension } from "../dials";
 
 export type ExampleLevel = -2 | -1 | 1 | 2;

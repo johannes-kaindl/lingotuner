@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.131.0, src/apps/lingotuner/obsidian/app.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.135.0, src/apps/lingotuner/obsidian/app.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // LingoTuner — der Ablauf (Welle 41, gehoben aus lingotuner@0.18.0 `src/main.ts`): Einstellungen, Verbindung, Panel, Befehle, Einstellungs-Tab und der EINE Ausführungspfad (`tune`) für Panel und Anbieter-API.
 // Unterschiede zum Träger, mit Grund: die Mitschrift der Auswahl ist der Kit-Baustein `watchSelection`; die Hilfe-Zeile trägt die Kit-Texte; der Name der Quellnotiz kommt aus code-kit `splitFileName`.
 import { splitFileName } from "../../../kit/rel-path";
@@ -14,7 +14,7 @@ import { onEndpointManagerChanged } from "../../../kit-obsidian/endpoint-source"
 import { createLlmConnection, type LlmConnection } from "../../../kit-obsidian/llm-connection";
 import { managerErrorText, resolveLlmConnectionStrings, transportMissingText } from "../../../kit-obsidian/llm-connection-strings";
 import { onLevelFor, thinkingFor } from "../../../kit/sampling-profiles";
-import { DEFAULT_SETTINGS, allPresets, loadSettingsChecked, removeUserPreset, upsertUserPreset, type LingoTunerSettings } from "../core/settings";
+import { DEFAULT_SETTINGS, allPresets, loadSettingsChecked, removeUserPreset, upsertUserPreset, type LingoTunerSettings, type UserPreset } from "../core/settings";
 import { type Dials } from "../core/dials";
 import { buildMessages, withSystemSetting, type ChatMessage } from "../core/prompt";
 import { loadOverrides } from "../core/examples/overrides";
@@ -254,7 +254,15 @@ export class LingotunerApp {
     return { replaced, saved };
   }
 
-  /** Eine eigene Voreinstellung entfernen (Einstellungen und CLI). */
+  /** Die ganze Liste der eigenen Voreinstellungen ersetzen (Einstellungen: Bearbeiten, Ordnen, Löschen). */
+  async setUserPresets(list: UserPreset[]): Promise<void> {
+    this.settings.userPresets = list;
+    const saved = this.saveSettings();
+    this.panel()?.refreshControls();
+    await saved;
+  }
+
+  /** Eine eigene Voreinstellung entfernen (CLI). */
   async deletePreset(name: string): Promise<void> {
     this.settings.userPresets = removeUserPreset(this.settings.userPresets, name);
     const saved = this.saveSettings();

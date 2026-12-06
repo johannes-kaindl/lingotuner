@@ -1,22 +1,23 @@
-// vendored from obsidian-kit@0.131.0, src/apps/lingotuner/obsidian/settings-tab.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.135.0, src/apps/lingotuner/obsidian/settings-tab.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 import { errorMessage } from "../../../kit/error-message";
 import { App, Notice, Plugin, PluginSettingTab, Setting, type SettingDefinitionItem } from "obsidian";
-import { t } from "../../../kit/i18n";
-import { helpSettingDefinitionFor } from "../../../kit-obsidian/help-setting";
+import { getLang, t } from "../../../kit/i18n";
+import { namedListSettingDefinition } from "../../../kit-obsidian/named-list-settings";
+import { installSettingsOverviewRefresh, settingsOverviewDefinitions, type SettingsArea } from "../../../kit-obsidian/settings-overview";
+import { refreshSettingsTab } from "../../../kit-obsidian/settings_walker";
 import { statusBarSettingDefinition } from "../../../kit-obsidian/status-bar-item";
 import { systemPromptSettingDefinition } from "../../../kit-obsidian/system-prompt-setting";
 import { SHIPPED_SYSTEM } from "../core/prompt-text";
 import { settingBodyHost } from "../../../kit-obsidian/setting-body-host";
 import { writeShippedTexts } from "../core/examples/overrides";
 import { vaultOverrideWriter } from "./overrides-io";
-import type { LingoTunerSettings } from "../core/settings";
+import type { LingoTunerSettings, UserPreset } from "../core/settings";
+import { DIMENSIONS, levelKey, normalizeDials, userPresetId, type Dials, type Level } from "../core/dials";
 import type { LlmConnection } from "../../../kit-obsidian/llm-connection";
 import type { LingoPanelHost } from "./view";
-import { getLang } from "../../../kit/i18n";
 
-type ControlDef = { type: "text" | "toggle" | "number" | "folder"; key: string; placeholder?: string; min?: number };
-type ItemDef = { name?: string; desc?: string | DocumentFragment; control?: ControlDef; render?: (setting: Setting, ...rest: never[]) => void | (() => void) };
-type GroupDef = { type?: string; heading?: string; items?: ItemDef[] };
+/** Zeilen ohne Namen (Erklaerzeile, Hatch-Host) und Hatch-Zeilen mit Steuerung: der Host zeichnet sie, der strenge Typ verlangt mehr Felder. */
+const raw = (def: object): SettingDefinitionItem => def as unknown as SettingDefinitionItem;
 
 /** GitHub-Repo-Name der Hilfe-Zeile. */
 export const LINGOTUNER_REPO = "lingotuner";
@@ -25,7 +26,8 @@ export const LINGOTUNER_REPO = "lingotuner";
 export interface LingoTunerSettingsHost {
   settings: LingoTunerSettings;
   saveSettings(): Promise<void>;
-  deletePreset(name: string): Promise<void>;
+  /** Die ganze Liste der eigenen Voreinstellungen ersetzen (Einstellungen: Bearbeiten, Ordnen, Löschen); speichert und zieht das Panel nach. */
+  setUserPresets(list: UserPreset[]): Promise<void>;
   host: LingoPanelHost;
   llm: LlmConnection;
 }
@@ -33,21 +35,21 @@ export interface LingoTunerSettingsHost {
 export class LingoTunerSettingTab extends PluginSettingTab {
   constructor(app: App, plugin: Plugin, private readonly owner: LingoTunerSettingsHost) {
     super(app, plugin);
+    installSettingsOverviewRefresh(this, () => this.areas());
   }
 
   getSettingDefinitions(): SettingDefinitionItem[] {
-    const defs: GroupDef[] = [
+    // UI-STANDARD §8: die Hilfe-Zeile steht zuerst, die Seite kommt aus der Kit-Übersicht (Einstellungs-Angleichung Runde 2).
+    return settingsOverviewDefinitions({ help: { repo: LINGOTUNER_REPO }, areas: this.areas(), lang: getLang() });
+  }
+
+  /** Dieselbe Funktion speist `getSettingDefinitions()` und die Auffrischung nach `setControlValue`. */
+  private areas(): SettingsArea[] {
+    return [
       {
-        type: "group",
-        heading: t("set.groupConnection"),
-        items: [
-          // Eigener Host, weil die Verbindung ihren Container bei jedem Neuzeichnen leert (Quelle, Liste, Anfrage in einem Zug).
-          { render: (s) => { this.renderConnection(s); } },
-        ],
-      },
-      {
-        type: "group",
-        heading: t("set.groupStyle"),
+        kind: "fach",
+        name: t("set.groupStyle"),
+        desc: t("set.areaStyleDesc"),
         items: [
           // Kit-Baustein Systemprompt-Einstellung (UI-STANDARD § 8): gespeichert wird normalisiert, `""` heisst ausgeliefert; Vorrang vor system.md (`withSystemSetting`).
           systemPromptSettingDefinition({
@@ -60,18 +62,27 @@ export class LingoTunerSettingTab extends PluginSettingTab {
             rows: 10,
             strings: { lang: getLang(), desc: t("set.systemPromptDesc") },
           }),
-          { name: t("set.overrideFolder"), desc: t("set.overrideFolderDesc"), control: { type: "folder", key: "overrideFolder" } },
-          { name: t("set.overrideWrite"), desc: t("set.overrideWriteDesc"), render: (s) => { this.renderOverrideWrite(s); } },
-          { name: t("set.presets"), desc: t("set.presetsDesc"), render: (s) => { this.renderPresets(s); } },
         ],
       },
       {
-        type: "group",
-        heading: t("set.groupOutput"),
+        kind: "fach",
+        name: t("set.presets"),
+        desc: t("set.areaPresetsDesc"),
+        items: [raw({ desc: t("set.presetsDesc") }), this.presetList()],
+      },
+      {
+        kind: "storage",
         items: [
-          { name: t("set.logbook"), desc: t("set.logbookDesc"), control: { type: "toggle", key: "logbookEnabled" } },
-          { name: t("set.logbookFolder"), desc: t("set.logbookFolderDesc"), control: { type: "folder", key: "logbookFolder" } },
-          { name: t("set.newNoteFolder"), desc: t("set.newNoteFolderDesc"), control: { type: "folder", key: "newNoteFolder" } },
+          raw({ name: t("set.overrideFolder"), desc: t("set.overrideFolderDesc"), control: { type: "folder", key: "overrideFolder" } }),
+          raw({ name: t("set.overrideWrite"), desc: t("set.overrideWriteDesc"), render: (s: Setting) => { this.renderOverrideWrite(s); } }),
+          raw({ name: t("set.logbook"), desc: t("set.logbookDesc"), control: { type: "toggle", key: "logbookEnabled" } }),
+          raw({ name: t("set.logbookFolder"), desc: t("set.logbookFolderDesc"), control: { type: "folder", key: "logbookFolder" } }),
+          raw({ name: t("set.newNoteFolder"), desc: t("set.newNoteFolderDesc"), control: { type: "folder", key: "newNoteFolder" } }),
+        ],
+      },
+      {
+        kind: "appearance",
+        items: [
           // Kit-Baustein Statusleisten-Eintrag (UI-STANDARD § 8): Schalter fuer den Eintrag des Halters, solange ein Lauf ohne offenes Panel laeuft oder wartet.
           statusBarSettingDefinition({
             value: this.owner.settings.showStatusBar,
@@ -84,10 +95,53 @@ export class LingoTunerSettingTab extends PluginSettingTab {
           }),
         ],
       },
+      {
+        // Eigener Host, weil die Verbindung ihren Container bei jedem Neuzeichnen leert (Quelle, Liste, Anfrage in einem Zug).
+        kind: "connection",
+        items: [raw({ render: (s: Setting) => { this.renderConnection(s); } })],
+      },
     ];
-    // UI-STANDARD §8: die Hilfe-Zeile steht vor jeder Gruppe.
-    const help = helpSettingDefinitionFor({ repo: LINGOTUNER_REPO, lang: getLang() });
-    return [help, ...(defs as unknown as SettingDefinitionItem[])];
+  }
+
+  /** Eigene Voreinstellungen (K6): eine Zeile je Eintrag, Bearbeiten im Fenster (Name und die vier Regler), Ordnen und Löschen. Neue entstehen im Panel (Speichern-Knopf), nicht hier. */
+  private presetList(): SettingDefinitionItem {
+    return namedListSettingDefinition<UserPreset>({
+      app: this.app,
+      items: () => this.owner.settings.userPresets,
+      onChange: (list) => this.owner.setUserPresets(list.map((p) => ({ name: p.name.trim(), dials: normalizeDials(p.dials) }))),
+      update: () => refreshSettingsTab(this),
+      name: (p) => p.name,
+      summary: (p) => DIMENSIONS.map((d) => p.dials[d]).join(" · "),
+      // Der Name ist die Kennung (`userPresetId`).
+      idOf: (p) => userPresetId(p.name),
+      fields: [
+        {
+          type: "text", key: "name", label: t("set.presetName"), required: true,
+          // Die Kennung ist `userPresetId(name)` (öffentlich: `tune(text, id)`, CLI): „Foo Bar“ und „foo-bar“ ergäben dieselbe, also gilt der Vergleich auf der Kennung.
+          validate: (value, _draft, others) => (others.some((o) => userPresetId(o.name) === userPresetId(value)) ? t("set.presetNameTaken") : null),
+        },
+        { type: "render", wide: true, render: (setting, ctx) => { this.renderDials(setting, ctx.draft().dials, (dials) => { ctx.set({ dials }); }); } },
+      ],
+      lang: getLang(),
+      texts: { empty: t("set.presetsNone") },
+    });
+  }
+
+  /** Vier Regler im Fenster der Voreinstellung: Name und Pole der Dimension, die Stufe als Text darunter. */
+  private renderDials(setting: Setting, start: Dials, onDials: (dials: Dials) => void): void {
+    const host = settingBodyHost(setting);
+    let dials: Dials = { ...start };
+    for (const d of DIMENSIONS) {
+      const poles = `${t(`dial.${d}.left`)} ↔ ${t(`dial.${d}.right`)}`;
+      const row = new Setting(host).setName(t(`dial.${d}`));
+      const describe = (): void => { row.setDesc(`${poles} · ${t(levelKey(d, dials[d]))}`); };
+      describe();
+      row.addSlider((sl) => sl.setLimits(-2, 2, 1).setValue(dials[d]).onChange((v) => {
+        dials = { ...dials, [d]: v as Level };
+        describe();
+        onDials(dials);
+      }));
+    }
   }
 
   private renderConnection(setting: Setting): void {
@@ -121,23 +175,7 @@ export class LingoTunerSettingTab extends PluginSettingTab {
     }));
   }
 
-  private renderPresets(setting: Setting): void {
-    const host = settingBodyHost(setting);
-    const list = this.owner.settings.userPresets;
-    if (list.length === 0) {
-      new Setting(host).setDesc(t("set.presetsNone"));
-      return;
-    }
-    for (const p of list) {
-      const row = new Setting(host).setName(p.name)
-        .setDesc(`${p.dials.directness} · ${p.dials.context} · ${p.dials.social} · ${p.dials.semantics}`);
-      row.addExtraButton((b) => b.setIcon("trash-2").setTooltip(t("preset.delete")).onClick(() => {
-        void this.owner.deletePreset(p.name).then(() => this.update());
-      }));
-    }
-  }
-
-  // „Letzte Anfrage“ und die Preset-Liste stehen beim Oeffnen aktuell: der Host laesst die Hatch-Zeilen bei jedem Zeigen neu laufen.
+  // „Letzte Anfrage“ steht beim Oeffnen aktuell: der Host laesst die Hatch-Zeilen bei jedem Zeigen neu laufen.
   hide(): void { this.owner.llm.hideSettings(); }
 
   getControlValue(key: string): string | number | boolean | undefined {

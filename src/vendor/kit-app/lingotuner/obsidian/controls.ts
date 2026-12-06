@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.131.0, src/apps/lingotuner/obsidian/controls.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.135.0, src/apps/lingotuner/obsidian/controls.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 /** Station 3 des Kit-Rahmens (Slot `renderControls`): Quelle, Voreinstellungen, vier Regler. Das Auftragsfeld (die Anmerkung), Senden und Abbrechen zeichnet der Rahmen.
  *
  *  Der Rahmen zeichnet diesen Slot neu, wenn sich Sitzung oder Sperre aendern, und sperrt im Lauf alle Knoepfe und Felder darin. Ein Reglerzug aendert eine
