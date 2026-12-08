@@ -4,6 +4,8 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+## [0.19.0] — 2026-12-08
+
 ### Changed
 
 - The settings page is now an overview with sections (Style, Saved presets, Storage, Appearance, Connection) and a help line on top. Your own presets are a list of rows; each opens in a window for editing. Stored values keep working; no keys change.
