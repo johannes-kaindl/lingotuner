@@ -4,6 +4,8 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+## [0.20.0] — 2026-12-10
+
 ### Added
 
 - Commands **Replace note**, **Replace selection** and **New note** for the current result. Each one does what the button of the same name does and is available while that button can be pressed.
