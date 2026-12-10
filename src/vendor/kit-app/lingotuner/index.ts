@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.136.0, src/apps/lingotuner/index.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.145.0, src/apps/lingotuner/index.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 /** LingoTuner als App im Kit (Welle 41): der Einstieg `mountLingotuner(plugin)`. Das Plugin trägt nur noch Manifest, `main.ts` (`extends Plugin`, ruft `mountLingotuner`), `styles.css` (Kopie von `LINGOTUNER_CSS` aus `./css`) und Doku;
  *  alles andere liegt hier und wird per `tools/kit-sync` nach `src/vendor/kit-app/lingotuner/` vendort. Kein Export über das Haupt-Barrel (eine App gehört einem Plugin).
  *

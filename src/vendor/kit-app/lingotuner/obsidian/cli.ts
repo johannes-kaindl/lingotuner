@@ -1,11 +1,11 @@
-// vendored from obsidian-kit@0.136.0, src/apps/lingotuner/obsidian/cli.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.145.0, src/apps/lingotuner/obsidian/cli.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 /** Die Befehle von LingoTuner am Obsidian-CLI (Vertrag: code-kit `cli-contract`, Anmeldung: obsidian-kit `cli-actions`). Jede Aktion übersetzt nur: Getunt wird
  *  über die Anbieter-API (`createLingoTunerApi`, derselbe Ablauf wie das Panel), gespeichert und gelöscht wird über dieselben Methoden wie aus Panel und
  *  Einstellungen. Die Texte sind Englisch und laufen nicht über die Sprachtexte des Plugins. Eine Antwort trägt nie Adresse oder Schlüssel eines Endpunkts und
  *  keinen Fehlertext des Servers (er kann den Prompt zurückspiegeln). In eine Notiz schreibt kein Befehl: das Übernehmen eines Ergebnisses bleibt im Panel,
  *  und das Logbuch lässt ein Lauf vom CLI aus. */
 import type { Plugin } from "obsidian";
-import { registerCliActions, type CliAction, type CliCall, type CliRegistration } from "../../../kit-obsidian/cli-actions";
+import { cliTargetNote, registerCliActions, type CliAction, type CliCall, type CliRegistration } from "../../../kit-obsidian/cli-actions";
 import { realClock } from "../../../kit-obsidian/clock";
 import type { LlmConnection } from "../../../kit-obsidian/llm-connection";
 import type { EndpointSourceResult } from "../../../kit/endpoint-source";
@@ -206,8 +206,7 @@ function tuneRequest(host: LingotunerCliHost, call: CliCall): TuneRequest {
     throw new CliActionError("usage", "nothing to do: all dials are neutral and there is no note", "Give preset=, a dial other than 0, or note=.");
   }
   if (target === null) return { given: { text: text ?? "" }, dials, preset, note };
-  if (target.kind !== "file" || target.file.extension !== "md") throw new CliActionError("usage", "the source has to be a note (a Markdown file)");
-  return { given: { path: target.file.path }, dials, preset, note };
+  return { given: { path: cliTargetNote({ target }).path }, dials, preset, note };
 }
 
 async function sourceText(host: LingotunerCliHost, given: TuneRequest["given"]): Promise<string> {

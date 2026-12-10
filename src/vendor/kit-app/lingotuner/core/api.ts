@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.136.0, src/apps/lingotuner/core/api.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.145.0, src/apps/lingotuner/core/api.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Anbieter-Muster: vault-rag/src/plugin_api.ts (apiVersion, ok-diskriminierte Union, duenner Adapter ueber Deps)
 import { isNoop, normalizeDials, type Dials, type Preset } from "./dials";
 import type { TuneResult } from "./llm/client";

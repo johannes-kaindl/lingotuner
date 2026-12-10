@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.136.0, src/apps/lingotuner/obsidian/view.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.145.0, src/apps/lingotuner/obsidian/view.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Das Panel. Seit Welle 37 eine duenne Ansicht ueber dem Kit-Rahmen der Auftrags-Fenster (`buildPromptPanel`, obsidian-kit, UI-STANDARD § 8): der Rahmen zeichnet
 // die acht Stationen (Ziel und Neu, Modellzeile, Auftrag, Lauf, Ergebnis, Runden, Uebernehmen, Schliessen), der Halter (`createPromptPanelHost`, in `main.ts`
 // gebaut) haelt Lauf, Sitzung und die halb getippte Anmerkung ueber das Schliessen hinaus. Hier steht nur, was lingotuner ist: die Regler und die Quelle in
@@ -23,7 +23,7 @@ import { promptText } from "../../../kit-obsidian/prompt-text";
 import { renderMarkdownGuarded } from "../../../kit-obsidian/dom-guard";
 import type { LlmConnection } from "../../../kit-obsidian/llm-connection";
 import type { AcceptEnv } from "../../../kit-obsidian/panel-accept";
-import { buildPromptPanel, type PromptPanel, type PromptPanelSlots, type PromptPanelWay } from "../../../kit-obsidian/prompt-panel";
+import { buildPromptPanel, type PromptPanel, type PromptPanelSlots, type PromptPanelWay, type PromptPanelWayState } from "../../../kit-obsidian/prompt-panel";
 import type { PromptPanelHost } from "../../../kit-obsidian/prompt-panel-host";
 import type { PromptPanelStrings } from "../../../kit-obsidian/prompt-panel-strings";
 import type { ThinkingControlOptions } from "../../../kit-obsidian/thinking-control";
@@ -131,6 +131,10 @@ export class LingoTunerView extends ItemView {
 
   /** Die zuletzt aktive Notiz hat gewechselt: Schreibwege und Sperrgruende neu bewerten. */
   refreshAccept(): void { this.panel?.refreshAccept(); }
+  /** Die Schreibwege mit ihrem Zustand jetzt (`checkCallback` der Befehle); ohne gezeichnetes Panel keine. */
+  ways(): PromptPanelWayState[] { return this.panel?.ways() ?? []; }
+  /** Drückt den Knopf des Wegs `id` (Befehl, Hotkey); `false`: nichts geschah. */
+  accept(id: string): Promise<boolean> { return this.panel?.accept(id) ?? Promise.resolve(false); }
   /** Quelle, Mitschrift oder Regler haben sich geaendert: Station 3 neu zeichnen (Rahmen `refreshControls`, seit obsidian-kit 0.112.0; im Lauf nicht, bei einem Textfeld mit Fokus aufgeschoben). */
   refreshControls(): void { this.panel?.refreshControls(); }
 

@@ -65,7 +65,7 @@ Copy `main.js`, `manifest.json` and `styles.css` into `<vault>/.obsidian/plugins
 3. Move the dials or pick a preset, and add a note if something specific should change.
 4. Press **Tune**. The answer streams in as plain text and becomes a rendered preview with a copy button when it is done. **Cancel** stops the run: the partial text stays visible, but no round is kept. With every dial in the middle and an empty note, Tune sends nothing and the status line says there is nothing to change.
 5. Not quite right? Write a note and press **Tune** again: it tunes the result you are looking at. **Tune again from source**, above the controls, starts over from the original text. From the second round on, the panel lists the rounds, and one click returns to any of them.
-6. Take the result out: **Replace selection** (when the source was a selection) or **Replace note** (when it was the note; the frontmatter stays), **New note**, or the copy button on the preview. **Discard** drops the rounds after asking.
+6. Take the result out: **Replace selection** (when the source was a selection) or **Replace note** (when it was the note; the frontmatter stays), **New note**, or the copy button on the preview. **Discard** drops the rounds after asking. **Replace selection**, **Replace note** and **New note** are also commands (command palette, or a hotkey of your choice); each one is available while the panel is open and its button can be pressed.
 
 Before replacing, LingoTuner stores a snapshot of the whole note in the plugin's folder (`.obsidian/plugins/lingotuner/snapshots/`), and Cmd+Z in the note undoes the change. If the selected text or the note body changed since the run, nothing is written and the panel says why. New note and copying always work.
 

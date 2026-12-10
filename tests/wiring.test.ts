@@ -19,7 +19,7 @@ describe("main.ts", () => {
     seam.loadData = () => Promise.resolve({});
     seam.saveData = () => Promise.resolve();
     await plugin.onload();
-    expect(seam.commands.map((c) => c.id)).toEqual(["open-panel", "tune-selection", "start-tuning"]);
+    expect(seam.commands.map((c) => c.id)).toEqual(["open-panel", "tune-selection", "start-tuning", "replace-note", "replace-selection", "new-note"]);
     expect(seam.api.apiVersion).toBe(1);
     expect(seam.settings).toBeDefined();
     expect(seam.llm).toBeDefined();

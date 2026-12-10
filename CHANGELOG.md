@@ -4,6 +4,16 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Added
+
+- Commands **Replace note**, **Replace selection** and **New note** for the current result. Each one does what the button of the same name does and is available while that button can be pressed.
+
+### Fixed
+
+- Calls through the plugin API without an endpoint no longer show a notice.
+- A run in the background no longer hides the warning about a broken override file.
+- The API key field of an endpoint row is wide enough to show its placeholder in full.
+
 ## [0.19.0] — 2026-12-08
 
 ### Changed

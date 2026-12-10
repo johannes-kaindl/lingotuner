@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.136.0, src/apps/lingotuner/obsidian/app.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.145.0, src/apps/lingotuner/obsidian/app.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // LingoTuner — der Ablauf (Welle 41, gehoben aus lingotuner@0.18.0 `src/main.ts`): Einstellungen, Verbindung, Panel, Befehle, Einstellungs-Tab und der EINE Ausführungspfad (`tune`) für Panel und Anbieter-API.
 // Unterschiede zum Träger, mit Grund: die Mitschrift der Auswahl ist der Kit-Baustein `watchSelection`; die Hilfe-Zeile trägt die Kit-Texte; der Name der Quellnotiz kommt aus code-kit `splitFileName`.
 import { splitFileName } from "../../../kit/rel-path";
@@ -231,6 +231,19 @@ export class LingotunerApp {
         return true;
       },
     });
+    // Je Schreibweg des Panels ein Befehl (Rahmen `ways` und `accept`): derselbe Pfad wie der Knopf, verfügbar nur, wenn das Panel offen und der Knopf drückbar ist.
+    for (const [id, name] of [["replace-note", t("out.replaceNote")], ["replace-selection", t("out.replaceSelection")], ["new-note", t("out.newNote")]] as const) {
+      this.plugin.addCommand({
+        id,
+        name,
+        checkCallback: (checking) => {
+          const panel = this.panel();
+          if (panel?.ways().find((w) => w.id === id)?.open !== true) return false;
+          if (!checking) void panel.accept(id);
+          return true;
+        },
+      });
+    }
     this.plugin.addSettingTab(new LingoTunerSettingTab(this.app, this.plugin, this));
     this.cli = registerLingotunerCli(this.plugin, this);
   }
@@ -373,7 +386,10 @@ export class LingotunerApp {
       // (fehlender Schluessel und abgeschalteter Endpunkt liegen im Manager-Plugin, nicht in der lokalen Liste).
       // `no-endpoint` ist ohne Manager der lokale Fall und behaelt den eigenen Text.
       const reason = resolved.reason;
-      new Notice(reason !== undefined && reason !== "no-endpoint" ? managerErrorText(resolveLlmConnectionStrings({ lang: getLang() }), reason) : t("run.noEndpoint"));
+      const why = reason !== undefined && reason !== "no-endpoint" ? managerErrorText(resolveLlmConnectionStrings({ lang: getLang() }), reason) : t("run.noEndpoint");
+      // Wie bei Override-Problem und Logbuch unten: ein Fremdaufruf (quiet) schiebt dem Nutzer keine Meldung ins Fenster.
+      if (p.quiet === true) console.warn(`LingoTuner: ${why}`);
+      else new Notice(why);
       return { ok: false, error: { kind: "network" }, partial: "" };
     }
 
@@ -382,7 +398,8 @@ export class LingotunerApp {
     // Vorrang des Systemteils: Feld in den Einstellungen, dann system.md, dann der ausgelieferte Text. Dieselben `overrides` bauen Lauf, Logbuch und Lab-Meldung.
     const overrides = withSystemSetting(loaded.overrides, this.settings.systemPrompt, getLang());
     // Nur melden, wenn sich die Problemmenge geaendert hat — und ueber die API (quiet) gar nicht
-    // per Notice: ein Fremdaufruf soll dem Nutzer keine Meldung ins Fenster schieben.
+    // per Notice: ein Fremdaufruf soll dem Nutzer keine Meldung ins Fenster schieben. Gemerkt wird deshalb
+    // nur, was als Notice zu sehen war: sonst verschluckte ein stiller Lauf die Meldung des naechsten Panel-Laufs.
     const key = problems.join("\n");
     if (key !== this.lastOverrideProblems) {
       for (const f of problems) {
@@ -390,7 +407,7 @@ export class LingotunerApp {
         else new Notice(t("error.overrideFile", f));
       }
     }
-    this.lastOverrideProblems = key;
+    if (p.quiet !== true) this.lastOverrideProblems = key;
     const opts = { note: p.note, lang: getLang(), overrides };
     const messages = buildMessages(p.text, p.dials, opts);
 
@@ -460,7 +477,7 @@ export class LingotunerApp {
       try {
         await appendLogEntry(this.app, this.settings.logbookFolder, { at: new Date(), model: result.model || model, dials: p.dials, note: p.note, input: p.text, output: result.text });
       } catch (e) {
-        // Wie beim Override-Problem oben (Zeile 237): ein Fremdaufruf ueber die API (quiet)
+        // Wie beim Override-Problem oben: ein Fremdaufruf ueber die API (quiet)
         // schiebt dem Nutzer keine Meldung ins Fenster, die er nicht angestossen hat.
         const msg = errorMessage(e);
         if (p.quiet === true) console.warn(`LingoTuner: ${msg}`);
