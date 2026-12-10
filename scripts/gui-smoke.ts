@@ -1502,16 +1502,26 @@ async function pruefeManager(cdp: Cdp, port: number): Promise<void> {
       await p.llm.resolve();
       return { ok: true };
     `);
+    // Der Fremdaufruf ueber die API bleibt still (keine Meldung im Fenster); den Grund nennt die Meldung des Laufs aus dem Panel.
     const grund = await cdp.evaluate<{ reason: string | null; ok: boolean }>(`
+      document.querySelectorAll(".notice").forEach((e) => e.remove());
       const p = app.plugins.plugins[${q(PLUGIN_ID)}];
       const r = await p.llm.resolve();
       const t = await p.api.tune("Bitte kuerzen", { directness: 0, context: 0, social: 2, semantics: 0 });
+      await new Promise((x) => setTimeout(x, 500));
       return { reason: r.reason ?? null, ok: t.ok };
+    `);
+    const nachApi = await notices(cdp);
+    await cdp.evaluate(`
+      app.plugins.plugins[${q(PLUGIN_ID)}].settings.lastDials = { directness: 0, context: 0, social: 2, semantics: 0 };
+      app.commands.executeCommandById(${q(`${PLUGIN_ID}:start-tuning`)});
+      await new Promise((x) => setTimeout(x, 2000));
+      return { ok: true };
     `);
     const meldungen = await notices(cdp);
     const textDisabled = "switched off in the LLM Endpoint Manager";
-    record(REST[4]!, grund.reason === "disabled" && !grund.ok && meldungen.includes(textDisabled),
-      `Aufloesung reason ${JSON.stringify(grund.reason)}, Lauf ok: ${grund.ok}, Notices ${JSON.stringify(meldungen.slice(0, 160))}`);
+    record(REST[4]!, grund.reason === "disabled" && !grund.ok && !nachApi.includes(textDisabled) && meldungen.includes(textDisabled),
+      `Aufloesung reason ${JSON.stringify(grund.reason)}, Lauf ok: ${grund.ok}, Notices nach API ${JSON.stringify(nachApi.slice(0, 80))}, nach Panel-Lauf ${JSON.stringify(meldungen.slice(0, 160))}`);
     await cdp.evaluate(`
       const p = app.plugins.plugins[${q(PLUGIN_ID)}];
       p.settings.choice = {};
@@ -2603,6 +2613,17 @@ async function pruefeModellzeile(cdp: Cdp): Promise<void> {
 
     // ML5 — Marken an Auftragsfeld (Rahmen) und Bedienteilen (Station 3): ein Modellwechsel laesst beide stehen; ein Quellenwechsel aendert die Sitzung,
     // der Rahmen zeichnet die Bedienteile neu (Marke weg, Gegenprobe), das Auftragsfeld ersetzt er nie (Garantie „Eingaben gehen nie verloren“).
+    // Erst auf Ruhe warten: eine noch ausstehende, entprellte Mitschrift der Auswahl (`selectionchange` ruft `refreshControls`) zeichnet die Bedienteile neu und
+    // zaehlte sonst als Folge des Modellwechsels (ML5 wackelte, Welle 40). Ruhe heisst: dieselben Bedienteile ueber 500 ms.
+    await cdp.evaluate(`
+      for (let i = 1; i <= 20; i++) {
+        const teile = document.querySelector(".lt-controls");
+        if (teile) teile.__ruhe = i;
+        await new Promise((r) => setTimeout(r, 500));
+        if (document.querySelector(".lt-controls")?.__ruhe === i) break;
+      }
+      return { ok: true };
+    `);
     await cdp.evaluate(`document.querySelector(".okit-prompt-panel-input").__w37 = 1; document.querySelector(".lt-controls").__w37 = 1; return { ok: true };`);
     await cdp.evaluate(`
       const sel = document.querySelector(".okit-model-bar select");
