@@ -45,7 +45,7 @@ import { join } from "node:path";
 import { cwd } from "node:process";
 
 import { fakeManagerAendereMit as fakeManagerAendere } from "../../tools/obsidian-cdp/fake-manager.js";
-import { Cdp, attachTo, beimAbbruch, bereiteInstanzVor, clickReal, closeExtraLeaves, entferneFakeManager, installFakeManager as installZentralFakeManager, istAbgebrochen, notices, pollUntil, requireVisible, schliesseEinstellungen, setPluginSetting } from "../../tools/obsidian-cdp/cdp.js";
+import { Cdp, attachTo, beimAbbruch, bereiteInstanzVor, clickReal, closeExtraLeaves, entferneFakeManager, installFakeManager as installZentralFakeManager, istAbgebrochen, leseEinstellungen, notices, oeffneBereich, oeffnePluginEinstellungen, pollUntil, requireVisible, schliesseEinstellungen, setPluginSetting } from "../../tools/obsidian-cdp/cdp.js";
 import { startLlmStub, type AntwortSpec } from "../../tools/obsidian-cdp/llm-stub.js";
 import { messeFolge, zeichneFolge } from "../../tools/obsidian-cdp/folge.js";
 import { gegenprobeErreichbarkeit, gegenprobeFokus, messeDenkblockKopierbar, messeErreichbarkeit, messeFokusErhalt, messeFokusFenster, mitHoehe, zeichneDenkblock, zeichnePflicht, fokusAufraeumSkript, type PflichtBilanz, type PflichtTeilurteil } from "../../tools/obsidian-cdp/pflichtpunkte.js";
@@ -139,6 +139,7 @@ const PUNKTE = [
   "S5 Zeitueberschreitung des Kurzbefehls zeigt die Kurzbefehl-Meldung",
   "H1 Die Hilfe-Zeile steht als erste Zeile im Tab, mit Text-Knopf und Icon-Knopf",
   "H2 Einstellungen: jedes Oeffnen zeigt den aktuellen Stand, ein bei geschlossenem Tab angelegtes Preset erscheint und verschwindet wieder",
+  "H3 Einstellungen: ohne Endpunkt steht die Warnung an der Verbindung, mit Endpunkt verschwindet sie auf der offenen Seite",
   "L1 Ein Tunen erzeugt eine Lab-Aufzeichnung mit turnId (apiVersion 4)",
   "F1 Ohne CORS-Freigabe kommt das Ergebnis ueber den Fallback ohne Stream",
   "F2 Antwort bleibt nach dem Header aus: das Panel faellt nach der Frist in is-error, Abbrechen ist wieder verborgen",
@@ -303,6 +304,19 @@ async function setzeAusgangszustand(cdp: Cdp): Promise<void> {
   await setPluginSetting(cdp, PLUGIN_ID, "lastDials", { directness: 0, context: 0, social: 0, semantics: 0 });
 }
 
+/** Vor Abschnitt A: sind die Plugin-Stile geladen? Ein Lauf ohne `styles.css` (gesehen 2026-12-05) meldete sonst nur einzelne Layout-Punkte rot (C5, ML7, R3).
+ *  Gemessen an den geladenen Regeln, nicht an der Datei im Vault: die lag damals byte-gleich da. */
+async function requirePluginStile(cdp: Cdp): Promise<void> {
+  const da = await pollUntil<{ ok: boolean }>(
+    cdp,
+    `return [...document.styleSheets].some((s) => { try { return [...s.cssRules].some((r) => r.selectorText?.includes(".okit-prompt-panel")); } catch { return false; } }) ? { ok: true } : null;`,
+    5000,
+    200,
+  );
+  if (!da) throw new Error("Plugin-Stile nicht geladen (keine Regel .okit-prompt-panel nach 5 s): jeder Layout-Punkt waere gegenstandslos.");
+  console.log("  Plugin-Stile geladen");
+}
+
 async function pruefeGrundlage(cdp: Cdp, vaultName: string): Promise<void> {
   console.log("\nA · Grundlage");
   // Frisches Profil: Vertrauensdialog bestaetigen, Restricted Mode aufheben, Plugins laden (jede
@@ -312,6 +326,7 @@ async function pruefeGrundlage(cdp: Cdp, vaultName: string): Promise<void> {
   const frei = instanz.hinweis;
   record("A1 Plugin geladen", geladen, geladen ? `Vault ${vaultName} (${frei})` : `app.plugins.plugins.${PLUGIN_ID} fehlt — ${frei}`);
   if (!geladen) throw new Error("Ohne geladenes Plugin ist jeder weitere Punkt gegenstandslos.");
+  await requirePluginStile(cdp);
 
   const cmds = (await cdp.evaluate<{ c: string[] }>(`return { c: ["open-panel","tune-selection"].filter((id) => Boolean(app.commands.commands[${q(PLUGIN_ID)} + ":" + id])) };`)).c;
   record("A2 Befehle registriert", cmds.length === 2, cmds.join(", ") || "keiner");
@@ -2901,25 +2916,20 @@ async function pruefeWechsel(cdp: Cdp, port: number): Promise<void> {
   }
 }
 
-/** H2 — Floor 1.15.1: der Host zeichnet aus den Definitionen und laesst die Hatch-Zeilen bei jedem Zeigen neu laufen, ohne eigenen Oeffnen-Haken. Gemessen:
- *  ein Preset, das bei geschlossenem Tab angelegt wird, steht beim naechsten Oeffnen in der Liste; entfernt, ist es beim uebernaechsten wieder weg (Gegenprobe:
- *  eine stehengebliebene alte Zeichnung faende den Unterschied nicht). */
+/** H2 — Floor 1.15.1: beim erneuten Zeigen laesst der Host nur Hatch-Zeilen und `visible` neu laufen, die Zeilen der Preset-Liste sind Definitionen; der Tab liest sie
+ *  deshalb selbst neu (`installUpdateOnShow`). Gemessen: ein Preset, das bei geschlossenem Tab angelegt wird, steht beim naechsten Oeffnen in der Liste; entfernt, ist
+ *  es beim uebernaechsten wieder weg (Gegenprobe: eine stehengebliebene alte Zeichnung faende den Unterschied nicht). */
 async function pruefeTabOeffnen(cdp: Cdp): Promise<void> {
   const NAME = "H2 Einstellungen: jedes Oeffnen zeigt den aktuellen Stand, ein bei geschlossenem Tab angelegtes Preset erscheint und verschwindet wieder";
   const MARKE = "__w40-h2";
   const zaehle = async (): Promise<number> => {
-    const roh = await cdp.evaluate<string>(`
-      app.setting.open();
-      app.setting.openTabById(${q(PLUGIN_ID)});
-      await new Promise((r) => setTimeout(r, 900));
-      const tab = (app.setting.pluginTabs ?? []).find((x) => x.id === ${q(PLUGIN_ID)});
-      if (!tab || !tab.containerEl.isConnected) return JSON.stringify({ fehler: "Tab ging nicht auf" });
-      return JSON.stringify({ n: [...tab.containerEl.querySelectorAll(".setting-item-name")].filter((e) => e.textContent === ${q(MARKE)}).length });
-    `);
-    const d = JSON.parse(roh) as { n?: number; fehler?: string };
-    await schliesseEinstellungen(cdp);
-    if (d.fehler) throw new Error(d.fehler);
-    return d.n ?? 0;
+    const e = await oeffnePluginEinstellungen(cdp, PLUGIN_ID);
+    try {
+      await oeffneBereich(e.sicht, ["Saved presets", "Gespeicherte Presets"]);
+      return (await leseEinstellungen(e.sicht)).zeilen.filter((n) => n === MARKE).length;
+    } finally {
+      await e.schliessen();
+    }
   };
   const setze = (da: boolean): Promise<unknown> => cdp.evaluate(`
     const p = app.plugins.plugins[${q(PLUGIN_ID)}];
@@ -2939,6 +2949,50 @@ async function pruefeTabOeffnen(cdp: Cdp): Promise<void> {
     if (!aufgezeichnet(NAME)) nichtGemessen(NAME, `Messung abgebrochen: ${(e as Error).message}`);
   } finally {
     await setze(false).catch(() => undefined);
+    await schliesseEinstellungen(cdp).catch(() => undefined);
+  }
+}
+
+/** H3 — Spec E4: Warnzeichen nur, wo etwas zum Einrichten fehlt. Ohne Endpunkt-Zeile steht die Warnzeile an der Verbindung; kommt die Zeile bei offener Seite
+ *  zurueck, verschwindet sie ohne erneutes Oeffnen (Gegenprobe im selben Fenster). Mit `--bilder` entsteht `settings-warnung.png`. */
+async function pruefeWarnzeichen(cdp: Cdp, bilder: string | undefined): Promise<void> {
+  const NAME = "H3 Einstellungen: ohne Endpunkt steht die Warnung an der Verbindung, mit Endpunkt verschwindet sie auf der offenen Seite";
+  // Das Status-Zeichen im Zeilennamen, nicht die Klasse der Zeile: Obsidian verwendet das Zeilen-Element nach dem Neuzeichnen fuer die naechste Zeile weiter, die Klasse bleibt daran haengen.
+  const WARNZEILE = ".okit-overview-warning > .setting-item-info > .setting-item-name .okit-status";
+  const setze = (endpoints: string): Promise<unknown> => cdp.evaluate(`
+    const p = app.plugins.plugins[${q(PLUGIN_ID)}];
+    p.settings.endpoints = ${endpoints};
+    await p.saveSettings();
+    p.llm.invalidate();
+    await p.llm.resolve();
+    await new Promise((r) => setTimeout(r, 800));
+    return { ok: true };
+  `);
+  const vorher = (await cdp.evaluate<{ s: string }>(`return { s: JSON.stringify(app.plugins.plugins[${q(PLUGIN_ID)}].settings.endpoints) };`)).s;
+  try {
+    await setze("[]");
+    const e = await oeffnePluginEinstellungen(cdp, PLUGIN_ID);
+    try {
+      await oeffneBereich(e.sicht, ["Connection", "Verbindung"]);
+      const lies = async (): Promise<string | null> =>
+        (await e.sicht.evaluate<{ t: string | null }>(`return { t: document.querySelector(${JSON.stringify(WARNZEILE)})?.closest(".setting-item")?.textContent?.trim() ?? null };`)).t;
+      const ohne = await lies();
+      if (bilder && ohne !== null) {
+        await e.sicht.evaluate(`document.querySelector(${JSON.stringify(WARNZEILE)}).scrollIntoView({ block: "center" }); await new Promise((r) => setTimeout(r, 500)); return true;`);
+        mkdirSync(bilder, { recursive: true });
+        writeFileSync(join(bilder, "settings-warnung.png"), await capture(e.sicht, undefined, 1, {}));
+      }
+      await setze(JSON.stringify([{ url: "http://127.0.0.1:1234" }]));
+      const mit = await lies();
+      record(NAME, ohne !== null && /No endpoint set up|Kein Endpunkt eingerichtet/.test(ohne) && mit === null,
+        `ohne Endpunkt: ${ohne === null ? "keine Warnzeile" : `„${ohne}“`}; mit Endpunkt auf derselben Seite: ${mit === null ? "keine Warnzeile" : `„${mit}“`}`);
+    } finally {
+      await e.schliessen();
+    }
+  } catch (err) {
+    if (!aufgezeichnet(NAME)) nichtGemessen(NAME, `Messung abgebrochen: ${(err as Error).message}`);
+  } finally {
+    await setze(vorher).catch(() => undefined);
     await schliesseEinstellungen(cdp).catch(() => undefined);
   }
 }
@@ -3144,6 +3198,7 @@ async function main(): Promise<void> {
     await pruefeApple(cdp, port);
     await pruefeHilfeZeile(cdp, port);
     await pruefeTabOeffnen(cdp);
+    await pruefeWarnzeichen(cdp, args.value("bilder") ?? undefined);
     await pruefeLab(cdp);
     await pruefeFallback(cdp);
     await pruefeFrist(cdp);
