@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.145.0, src/apps/lingotuner/core/prompt.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.149.0, src/apps/lingotuner/core/prompt.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 import { DIMENSIONS, type Dials } from "./dials";
 import { EXAMPLES_DE } from "./examples/de";
 import { EXAMPLES_EN } from "./examples/en";

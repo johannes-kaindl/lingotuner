@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.145.0, src/apps/lingotuner/core/source.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.149.0, src/apps/lingotuner/core/source.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 /** Quellzustand — pure Haelfte des vault-rag-Musters „Editor-Auswahl aus einem Sidebar-Panel"
  *  (REGISTRY; 2. Exemplar, nach dem Bau als Kit-Kandidat nachtragen). Die Adapter-Haelfte
  *  (Listener, Liveness) liegt in src/obsidian/editor-io.ts. */

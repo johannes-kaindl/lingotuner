@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.145.0, src/apps/lingotuner/obsidian/view.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.149.0, src/apps/lingotuner/obsidian/view.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Das Panel. Seit Welle 37 eine duenne Ansicht ueber dem Kit-Rahmen der Auftrags-Fenster (`buildPromptPanel`, obsidian-kit, UI-STANDARD § 8): der Rahmen zeichnet
 // die acht Stationen (Ziel und Neu, Modellzeile, Auftrag, Lauf, Ergebnis, Runden, Uebernehmen, Schliessen), der Halter (`createPromptPanelHost`, in `main.ts`
 // gebaut) haelt Lauf, Sitzung und die halb getippte Anmerkung ueber das Schliessen hinaus. Hier steht nur, was lingotuner ist: die Regler und die Quelle in
@@ -68,8 +68,6 @@ export function panelStrings(): Partial<PromptPanelStrings> {
     // Knopf die Quelle, mit Runde die aktive Runde. „Tune again from source“ steht über den Runden.
     refine: t("run.tune"),
     reasoning: t("preview.thinking"),
-    emptyText: "",
-    examples: [],
     unsupported: (label) => label,
   };
 }

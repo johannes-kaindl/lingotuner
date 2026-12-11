@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.145.0, src/apps/lingotuner/css.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.149.0, src/apps/lingotuner/css.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // LingoTuner — das CSS des Plugins (Welle 41): die Kit-Konstanten der Bausteine, die das Panel und der Einstellungs-Tab zeichnen, danach die eigenen Regeln (Station 3 und Vorschau). Das Kit injiziert kein CSS: das Plugin
 // kopiert `LINGOTUNER_CSS` mit Kopf in seine `styles.css`; der Verdrahtungstest des Plugins vergleicht beide und prüft, dass jede `*_CSS`-Konstante der vendorten Bausteine darin steht. Nur Theme-Variablen (UI-STANDARD §3).
 import { CHAT_HOST_CSS } from "../../kit-obsidian/chat-host";

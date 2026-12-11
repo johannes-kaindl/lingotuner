@@ -1,4 +1,4 @@
-// vendored from code-kit@0.120.0, src/ts/pure/think-toggle.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from code-kit@0.123.0, src/ts/pure/think-toggle.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 /** The two halves of a "think" switch for local LLM chat UIs: what the toggle should show,
  *  and what the request should actually do. They belong in one module because they answer
  *  the same question — a switch that promises something the request does not deliver is a lie.
@@ -54,9 +54,10 @@ function hintFor(model: string): ThinkToggleHint {
 }
 
 /** Display state of the switch. gpt-oss/harmony cannot be silenced → locked and shown as
- *  "always"; otherwise on/off follows the user's flag. */
-export function thinkToggleState(model: string, suppress: boolean): ThinkToggleState {
-  if (isAlwaysOnThinker(model)) return { mode: "always", hint: null, disabled: true };
+ *  "always"; otherwise on/off follows the user's flag. `family`, where the caller has one, decides
+ *  over the name (`isAlwaysOnThinker`); pass the SAME one to {@link effectiveSuppress}. */
+export function thinkToggleState(model: string, suppress: boolean, family?: string | null): ThinkToggleState {
+  if (isAlwaysOnThinker(model, family)) return { mode: "always", hint: null, disabled: true };
   return { mode: suppress ? "off" : "on", hint: hintFor(model), disabled: false };
 }
 
@@ -67,6 +68,6 @@ export function thinkToggleState(model: string, suppress: boolean): ThinkToggleS
  *  and friends swallow `reasoning_effort:"none"` as a harmless no-op and keep thinking, while
  *  gpt-oss/harmony reject the request outright. Only the second case justifies a block — the
  *  first would be paternalism based on a name guess. Pinned by test. */
-export function effectiveSuppress(model: string, suppress: boolean): boolean {
-  return suppress && !isAlwaysOnThinker(model);
+export function effectiveSuppress(model: string, suppress: boolean, family?: string | null): boolean {
+  return suppress && !isAlwaysOnThinker(model, family);
 }

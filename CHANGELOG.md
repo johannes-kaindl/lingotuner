@@ -4,6 +4,14 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Added
+
+- The help row in the settings has a new button “Request a feature”.
+
+### Fixed
+
+- The settings page flags a missing endpoint (or model on Ollama), and presets saved or deleted while it was closed show up on next open.
+
 ## [0.20.0] — 2026-12-10
 
 ### Added

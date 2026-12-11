@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.145.0, src/apps/lingotuner/obsidian/app.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.149.0, src/apps/lingotuner/obsidian/app.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // LingoTuner — der Ablauf (Welle 41, gehoben aus lingotuner@0.18.0 `src/main.ts`): Einstellungen, Verbindung, Panel, Befehle, Einstellungs-Tab und der EINE Ausführungspfad (`tune`) für Panel und Anbieter-API.
 // Unterschiede zum Träger, mit Grund: die Mitschrift der Auswahl ist der Kit-Baustein `watchSelection`; die Hilfe-Zeile trägt die Kit-Texte; der Name der Quellnotiz kommt aus code-kit `splitFileName`.
 import { splitFileName } from "../../../kit/rel-path";
@@ -12,6 +12,7 @@ import { watchSelection } from "../../../kit-obsidian/watch-selection";
 import { localFileStamp } from "../../../kit/local-stamp";
 import { onEndpointManagerChanged } from "../../../kit-obsidian/endpoint-source";
 import { createLlmConnection, type LlmConnection } from "../../../kit-obsidian/llm-connection";
+import type { EndpointSourceResult } from "../../../kit/endpoint-source";
 import { managerErrorText, resolveLlmConnectionStrings, transportMissingText } from "../../../kit-obsidian/llm-connection-strings";
 import { onLevelFor, thinkingFor } from "../../../kit/sampling-profiles";
 import { DEFAULT_SETTINGS, allPresets, loadSettingsChecked, removeUserPreset, upsertUserPreset, type LingoTunerSettings, type UserPreset } from "../core/settings";
@@ -71,6 +72,8 @@ export class LingotunerApp {
 
   /** Ausgang der letzten Auflösung (Statusbefehl am CLI, der selbst keinen Server fragt). */
   endpointState: "unknown" | "resolved" | "none" = "unknown";
+  /** Letzte gemeldete Auflösung der Verbindung (`onResolved`), `null` vor der ersten; die Einstellungsseite liest daraus, ob Endpunkt oder Modell fehlt. */
+  resolution: EndpointSourceResult | null = null;
   /** Was die Anmeldung am Obsidian-CLI ergab. */
   cli: CliRegistration | null = null;
 
@@ -109,7 +112,7 @@ export class LingotunerApp {
       }),
       // Die Verbindung meldet eine geaenderte Aufloesung (Endpunkt, Backend, Familie) — auch die aus den Einstellungen: das offene Panel zeichnet seine Modellzeile neu.
       // Ohne den Rueckruf fehlte die Stufenwahl nach einem Wechsel in den Einstellungen, bis irgendein `refresh()` kam (Smoke ML6). Der Rueckruf loest nicht auf (Kit-Vertrag).
-      onResolved: (r) => { this.endpointState = r.config !== null ? "resolved" : "none"; this.onLlmResolved(); },
+      onResolved: (r) => { this.resolution = r; this.endpointState = r.config !== null ? "resolved" : "none"; this.onLlmResolved(); },
       // Erst in die Settings schreiben, dann speichern: die Endpunkt-Liste liest ihre Zeilen danach zurueck.
       persist: (patch) => {
         Object.assign(this.settings, patch);

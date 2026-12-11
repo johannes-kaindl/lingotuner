@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.145.0, src/apps/lingotuner/core/target.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.149.0, src/apps/lingotuner/core/target.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 /** Ziel des Panels aus der gewaehlten Quelle, und was das Uebernehmen in die Notiz schreibt (pure Haelfte des Kit-Rahmens `buildPromptPanel`).
  *
  *  Die drei Quellen werden drei Ziel-Arten des Kits (code-kit `panel-session`):

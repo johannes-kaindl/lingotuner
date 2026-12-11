@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.145.0, src/apps/lingotuner/strings.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.149.0, src/apps/lingotuner/strings.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // LingoTuner — UI-Texte (EN kanonisch, DE Übersetzung; Kit-Konvention `…_STRINGS_EN/DE`). Aus lingotuner@0.18.0 `src/i18n/strings.ts` gehoben (Welle 41).
 // EN und DE MÜSSEN dieselben Schlüssel tragen und jeder Schlüssel braucht einen Leser (Tests `tests/apps/lingotuner/strings*.test.ts`). Entfallen gegenüber dem Träger: die vier `set.help.*` (die Hilfe-Zeile nimmt die Kit-Texte, `helpSettingDefinitionFor`).
 export const LINGOTUNER_STRINGS_EN: Record<string, string> = {
@@ -134,6 +134,8 @@ export const LINGOTUNER_STRINGS_EN: Record<string, string> = {
   "set.presets": "Saved presets",
   "set.areaStyleDesc": "System prompt and override texts",
   "set.areaPresetsDesc": "Your own dial combinations",
+  "set.noEndpointSet": "No endpoint set up",
+  "set.noModelSet": "No model chosen",
   "set.presetsNone": "No saved presets yet. Save one from the panel.",
   "set.presetName": "Name",
   "set.presetNameTaken": "A preset with this name already exists.",
@@ -290,6 +292,8 @@ export const LINGOTUNER_STRINGS_DE: Record<string, string> = {
   "set.presets": "Gespeicherte Presets",
   "set.areaStyleDesc": "Systemprompt und Override-Texte",
   "set.areaPresetsDesc": "Deine eigenen Regler-Kombinationen",
+  "set.noEndpointSet": "Kein Endpunkt eingerichtet",
+  "set.noModelSet": "Kein Modell gewählt",
   "set.presetsNone": "Noch keine gespeicherten Presets. Speichere eines im Panel.",
   "set.presetName": "Name",
   "set.presetNameTaken": "Ein Preset mit diesem Namen gibt es schon.",

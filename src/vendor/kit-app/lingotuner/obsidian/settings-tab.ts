@@ -1,14 +1,16 @@
-// vendored from obsidian-kit@0.145.0, src/apps/lingotuner/obsidian/settings-tab.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.149.0, src/apps/lingotuner/obsidian/settings-tab.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 import { errorMessage } from "../../../kit/error-message";
 import { App, Notice, Plugin, PluginSettingTab, Setting, type SettingDefinitionItem } from "obsidian";
 import { getLang, t } from "../../../kit/i18n";
 import { namedListSettingDefinition } from "../../../kit-obsidian/named-list-settings";
 import { installSettingsOverviewRefresh, settingsOverviewDefinitions, type SettingsArea } from "../../../kit-obsidian/settings-overview";
-import { refreshSettingsTab } from "../../../kit-obsidian/settings_walker";
+import { installUpdateOnShow, refreshSettingsTab } from "../../../kit-obsidian/settings_walker";
 import { statusBarSettingDefinition } from "../../../kit-obsidian/status-bar-item";
 import { systemPromptSettingDefinition } from "../../../kit-obsidian/system-prompt-setting";
 import { SHIPPED_SYSTEM } from "../core/prompt-text";
 import { settingBodyHost } from "../../../kit-obsidian/setting-body-host";
+import { findEndpointManager } from "../../../kit-obsidian/endpoint-source";
+import type { EndpointSourceResult } from "../../../kit/endpoint-source";
 import { writeShippedTexts } from "../core/examples/overrides";
 import { vaultOverrideWriter } from "./overrides-io";
 import type { LingoTunerSettings, UserPreset } from "../core/settings";
@@ -30,12 +32,16 @@ export interface LingoTunerSettingsHost {
   setUserPresets(list: UserPreset[]): Promise<void>;
   host: LingoPanelHost;
   llm: LlmConnection;
+  /** Letzte Auflösung der Verbindung, `null` vor der ersten. */
+  resolution: EndpointSourceResult | null;
 }
 
 export class LingoTunerSettingTab extends PluginSettingTab {
   constructor(app: App, plugin: Plugin, private readonly owner: LingoTunerSettingsHost) {
     super(app, plugin);
     installSettingsOverviewRefresh(this, () => this.areas());
+    // Panel und CLI legen Voreinstellungen an, während die Seite zu ist; beim erneuten Zeigen liest der Host die Definitionen sonst nicht neu (Smoke H2).
+    installUpdateOnShow(this);
   }
 
   getSettingDefinitions(): SettingDefinitionItem[] {
@@ -98,7 +104,13 @@ export class LingoTunerSettingTab extends PluginSettingTab {
       {
         // Eigener Host, weil die Verbindung ihren Container bei jedem Neuzeichnen leert (Quelle, Liste, Anfrage in einem Zug).
         kind: "connection",
-        items: [raw({ render: (s: Setting) => { this.renderConnection(s); } })],
+        // Spec E4: Warnzeichen nur, wo Endpunkt oder Modell fehlt.
+        status: () => (this.connectionGap() === null ? null : "warning"),
+        displayValue: () => {
+          const gap = this.connectionGap();
+          return gap === null ? "" : t(gap === "endpoint" ? "set.noEndpointSet" : "set.noModelSet");
+        },
+        items: [raw({ render: (s: Setting) => this.renderConnection(s) })],
       },
     ];
   }
@@ -144,16 +156,31 @@ export class LingoTunerSettingTab extends PluginSettingTab {
     }
   }
 
-  private renderConnection(setting: Setting): void {
+  /** Was zum Einrichten fehlt. Ein eingerichteter, gerade nicht erreichbarer Server ist keine Lücke. Ein leeres Modell heißt „der Server wählt“ und
+   *  fehlt nur bei Ollama, das ohne Modellnamen keine Anfrage annimmt. */
+  private connectionGap(): "endpoint" | "model" | null {
+    if (findEndpointManager(this.app) === null && !this.owner.settings.endpoints.some((e) => e.url.trim() !== "")) return "endpoint";
+    const r = this.owner.resolution;
+    if (r === null) return null;
+    // `reason` setzt nur der Manager-Weg; ohne ihn heißt „kein config“ bei vorhandener Zeile: nicht erreichbar.
+    if (r.config === null) return r.kind === "manager" && r.reason !== undefined && r.reason !== "unreachable" ? "endpoint" : null;
+    return r.model === "" && r.backend === "ollama" && (r.transport ?? "http") === "http" ? "model" : null;
+  }
+
+  /** Gibt die Abmeldung zurück: die offene Seite zieht Warnzeile und Kurzwert nach, sobald sich der Stand ändert (die Hülle der Übersicht sieht Änderungen aus Hatches nicht). */
+  private renderConnection(setting: Setting): () => void {
     const host = settingBodyHost(setting);
     // Zwei Geschwister: die Verbindung leert ihren Container bei jedem Neuzeichnen, der Hinweis darf das nicht verlieren.
     const connectionEl = host.createDiv({ cls: "lt-connection" });
     const hintEl = host.createDiv({ cls: "lt-connection-hint" });
+    const drawn = this.connectionGap();
+    const unsubscribe = this.owner.llm.subscribe(() => { if (this.connectionGap() !== drawn) refreshSettingsTab(this); });
     this.owner.llm.renderSettings(connectionEl, { lang: getLang() });
     // Der Kurzbefehl-Hinweis haengt an der aufgeloesten Quelle (asynchron, die Verbindung merkt sie sich).
     void this.owner.llm.resolve().then((src) => {
       if (src.transport === "shortcuts" && hintEl.isConnected) new Setting(hintEl).setDesc(t("src.appleHint"));
     }).catch(() => undefined);
+    return unsubscribe;
   }
 
   private renderOverrideWrite(setting: Setting): void {
