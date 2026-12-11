@@ -26,7 +26,7 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { argv, cwd, exit } from "node:process";
 
-import { Cdp, attachTo, bereiteInstanzVor, clickReal, pollUntil, requireUntil, requireVisible, schliesseEinstellungen, setAppConfig, setPluginSetting } from "../../tools/obsidian-cdp/cdp.js";
+import { Cdp, attachTo, bereiteInstanzVor, clickReal, oeffneBereich, oeffnePluginEinstellungen, pollUntil, requireUntil, requireVisible, schliesseEinstellungen, setAppConfig, setPluginSetting } from "../../tools/obsidian-cdp/cdp.js";
 import { mobilAus, mobilEin } from "../../tools/obsidian-cdp/chat-layout.js";
 import { startLlmStub, type LlmStub } from "../../tools/obsidian-cdp/llm-stub.js";
 import { messeErreichbarkeit } from "../../tools/obsidian-cdp/pflichtpunkte.js";
@@ -542,49 +542,40 @@ async function pruefMobil(halter: { ws: Cdp }, fake: Fake, outDir: string, port:
   return geschrieben;
 }
 
-/** Einstellungen: ab Obsidian 1.13 ein eigenes Fenster ohne `window.app`. */
-async function settingsBild(ws: Cdp, port: number, outDir: string): Promise<string> {
-  await schliesseEinstellungen(ws);
-  await sleep(800);
-  await ws.evaluate(`
-    app.setting.open();
-    await new Promise((r) => setTimeout(r, 500));
-    app.setting.openTabById(${q(PLUGIN_ID)});
-    await new Promise((r) => setTimeout(r, 1200));
-    return { ok: true };
-  `);
-  const modal = await ws.evaluate<{ m: boolean }>(`return { m: Boolean(document.querySelector(".modal.mod-settings")) };`);
-  const fenster = modal.m ? ws : await attachTo("settings", port, VAULT_NAME);
-  if (!fenster) throw new Error("Kein Einstellungen-Fenster gefunden");
+/** Ein Bild unter dieser Groesse zeigt nichts: das schwarze Einstellungs-Bild vom 2026-12-10 hatte 234 Byte, ein echtes Motiv liegt ueber 40 KB. */
+const MIN_BILD_BYTES = 15_000;
+
+function requireBild(png: Buffer, datei: string): Buffer {
+  if (png.length < MIN_BILD_BYTES) throw new Error(`${datei}: Aufnahme ist leer (${png.length} Byte, Mindestgroesse ${MIN_BILD_BYTES})`);
+  return png;
+}
+
+/** Einstellungen: die Gruppe „Connection“ (letzter Abschnitt der Kit-Uebersicht), von der Ueberschrift bis zum Ende der Gruppe. */
+async function settingsBild(ws: Cdp, outDir: string): Promise<string> {
+  const e = await oeffnePluginEinstellungen(ws, PLUGIN_ID);
   try {
-    if (!modal.m) await requireVisible(fenster).catch(() => undefined);
-    await setWindowSize(fenster, 1200, 1100);
-    await requireUntil(fenster, `document.body.textContent.includes("Endpoints")`, "Einstellungen-Tab zeigt „Endpoints“ nicht — ein Bild ohne die Endpunkt-Zeile waere falsch", 10_000, 250);
+    await setWindowSize(e.sicht, 1200, 1100);
+    await oeffneBereich(e.sicht, "Connection");
+    await requireUntil(e.sicht, `document.body.textContent.includes("Endpoints")`, "Einstellungen-Tab zeigt „Endpoints“ nicht — ein Bild ohne die Endpunkt-Zeile waere falsch", 10_000, 250);
     await sleep(2500);   // die Statusleuchte der Endpunkt-Zeile kommt asynchron
-    // Der Tab ist laenger als der Bildschirm: gezeigt wird die Inhaltsspalte von „Connection" bis
-    // zum Ende der Gruppe „Style" (Ausgabe-Gruppe steht in der README-Tabelle).
-    const stil = await boxAround(fenster, [".vertical-tab-content .setting-item"], 0);
-    // Bis zum Ende der Zeile „System prompt“ (Gruppe Style): seit der Systemprompt-Einstellung ist Style hoeher als das Fenster, ein Ausschnitt bis „Output“
-    // reichte unter den Fensterrand und zeigte dort Schwarz (Nachlauf Welle 37).
-    const bis = await fenster.evaluate<{ y: number }>(`
-      const namen = [...document.querySelectorAll(".setting-item-name")];
-      const sp = namen.find((e) => (e.textContent || "").trim() === "System prompt");
-      const zeile = sp ? sp.closest(".setting-item") : null;
-      return { y: zeile ? Math.min(zeile.getBoundingClientRect().bottom + 14, window.innerHeight) + 14 : -1 };   // nie unter den Fensterrand: dort malt die Aufnahme Schwarz
+    const lage = await e.sicht.evaluate<{ clip: Rect; unten: number; hoehe: number } | null>(`
+      const kopf = [...document.querySelectorAll(".setting-item-heading")].find((h) => (h.querySelector(".setting-item-name")?.textContent || "").trim() === "Connection");
+      const gruppe = kopf?.closest(".setting-group");
+      if (!gruppe) return null;
+      gruppe.scrollIntoView({ block: "end" });
+      await new Promise((r) => setTimeout(r, 600));
+      const r = gruppe.getBoundingClientRect();
+      const y = Math.max(r.top - 12, 0);
+      const unten = r.bottom + 12;
+      return { clip: { x: r.x - 16, y, width: r.width + 32, height: Math.min(unten, window.innerHeight) - y }, unten, hoehe: window.innerHeight };
     `);
-    if (!stil || bis.y < 0) throw new Error("Einstellungs-Inhalt nicht gefunden");
-    const von = await fenster.evaluate<{ y: number }>(`
-      const namen = [...document.querySelectorAll(".setting-item-name, .setting-item-heading, h1, h2, h3")];
-      const k = namen.find((e) => (e.textContent || "").trim() === "Connection");
-      return { y: k ? k.getBoundingClientRect().top : -1 };
-    `);
-    if (von.y < 0) throw new Error("Gruppe „Connection“ nicht gefunden");
-    const clip: Rect = { x: stil.x - 16, y: von.y - 28, width: stil.width + 32, height: bis.y - von.y + 28 - 14 };
-    const png = await capture(fenster, clip, 2);
-    return await writeShot(fenster, "settings.png", png, { outDir, captureWidth: CAPTURE_WIDTH, thumbWidth: THUMB_WIDTH });
+    if (!lage) throw new Error("Gruppe „Connection“ nicht gefunden");
+    // Unter dem Fensterrand malt die Aufnahme Schwarz.
+    if (lage.unten - 12 > lage.hoehe || lage.clip.height < 150) throw new Error(`Gruppe „Connection“ passt nicht ins Fenster (Hoehe ${lage.clip.height}, unten ${lage.unten}, Fenster ${lage.hoehe})`);
+    const png = requireBild(await capture(e.sicht, lage.clip, 2), "settings.png");
+    return await writeShot(e.sicht, "settings.png", png, { outDir, captureWidth: CAPTURE_WIDTH, thumbWidth: THUMB_WIDTH });
   } finally {
-    if (!modal.m) fenster.close();
-    await schliesseEinstellungen(ws);
+    await e.schliessen();
   }
 }
 
@@ -641,12 +632,12 @@ async function main(): Promise<void> {
     }
     const wanted = MOTIVE.filter((m) => only === undefined || m.name === only);
     for (const m of wanted) {
-      const png = await m.nimm(ws, fake, port);
+      const png = requireBild(await m.nimm(ws, fake, port), m.datei);
       console.log("  ✓", await writeShot(ws, m.datei, png, { outDir, captureWidth: CAPTURE_WIDTH, thumbWidth: THUMB_WIDTH, thumb: m.thumb }));
     }
     if (only === undefined || only === "settings") {
       await panelZustand(ws);
-      console.log("  ✓", await settingsBild(ws, port, outDir));
+      console.log("  ✓", await settingsBild(ws, outDir));
     }
   } finally {
     await aufraeumen(ws);

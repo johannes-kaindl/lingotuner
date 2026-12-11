@@ -150,7 +150,7 @@ $ obsidian lingotuner:tune input=probe-fail preset=clarity format=json
 | Ordner für neue Notizen | Wohin **Neue Notiz** den getunten Text legt. Leer heißt Vault-Wurzel. |
 | Statusleiste | Standardmäßig an. Zeigt bei geschlossenem Panel, dass ein Lauf läuft oder ein Ergebnis wartet. |
 
-<p align="center"><img src="https://raw.githubusercontent.com/johannes-kaindl/lingotuner/main/docs/images/settings.png" width="820" alt="Der Einstellungen-Tab von LingoTuner (Oberfläche englisch aufgenommen): die Gruppe Connection mit einem erreichbaren, als aktiv markierten Endpunkt, Request (zugeklappt), darunter die Gruppe Style mit dem Feld System prompt, dem ausgelieferten Prompt als Platzhalter und dem Knopf Edit shipped prompt"></p>
+<p align="center"><img src="https://raw.githubusercontent.com/johannes-kaindl/lingotuner/main/docs/images/settings.png" width="820" alt="Der Einstellungen-Tab von LingoTuner (Oberfläche englisch aufgenommen), Gruppe Connection: ein erreichbarer, als aktiv markierter Endpunkt mit Modell, das Feld für einen weiteren Endpunkt, die Knöpfe LM Studio, Ollama und Test connection und der zugeklappte Abschnitt Request"></p>
 
 ## Funktionsweise
 

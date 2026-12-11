@@ -150,7 +150,7 @@ $ obsidian lingotuner:tune input=probe-fail preset=clarity format=json
 | Folder for new notes | Where **New note** puts the tuned text. Empty means the vault root. |
 | Status bar | On by default. While the panel is closed, shows that a run is going or a result is waiting. |
 
-<p align="center"><img src="https://raw.githubusercontent.com/johannes-kaindl/lingotuner/main/docs/images/settings.png" width="820" alt="The LingoTuner settings tab: the Connection group with one reachable endpoint marked active, the collapsed Request section, then the Style group with the System prompt field, the shipped prompt shown as placeholder, and the Edit shipped prompt button"></p>
+<p align="center"><img src="https://raw.githubusercontent.com/johannes-kaindl/lingotuner/main/docs/images/settings.png" width="820" alt="The LingoTuner settings tab, Connection group: one reachable endpoint marked active with its model, the field to add another endpoint, the buttons LM Studio, Ollama and Test connection, and the collapsed Request section"></p>
 
 ## How it works
 
