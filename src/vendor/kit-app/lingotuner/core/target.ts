@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.149.0, src/apps/lingotuner/core/target.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.152.0, src/apps/lingotuner/core/target.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 /** Ziel des Panels aus der gewaehlten Quelle, und was das Uebernehmen in die Notiz schreibt (pure Haelfte des Kit-Rahmens `buildPromptPanel`).
  *
  *  Die drei Quellen werden drei Ziel-Arten des Kits (code-kit `panel-session`):
@@ -8,6 +8,7 @@
  *    (`noteLines`: nur damit findet der Baustein die Markierung wieder, wenn Zeilen darueber dazukamen oder wegfielen).
  *  - Quelle nicht bereit (keine Markierung, Lesemodus, keine Notiz) → `other` mit dem Grund als Beschriftung: der Rahmen sperrt Senden und zeigt den Grund. */
 import type { Target } from "../../../kit/panel-session";
+import { machineReadText } from "../../../kit/machine-read";
 import { splitFrontmatter } from "../../../kit/frontmatter";
 import { type CaptureState, type Readiness, type SourceKind } from "./source";
 import { readiness } from "./source";
@@ -30,10 +31,13 @@ export function targetFor(kind: SourceKind, state: CaptureState, labels: TargetL
 }
 
 /** Der Notiztext nach „Notiz ersetzen“: Frontmatter bleibt, der Body wird das Ergebnis. Abgelehnt, wenn der Body nicht mehr der Text ist, aus dem die Runden-Kette
- *  begann (`rootInput`): sonst ueberschriebe das Ergebnis eine Aenderung, die seit dem Lauf in der Notiz gemacht wurde. */
-export function noteReplacement(current: string | null, rootInput: string | null, output: string, problems: { gone: string; changed: string }): { ok: true; text: string } | { ok: false; problem: string } {
+ *  begann (`rootInput`): sonst ueberschriebe das Ergebnis eine Aenderung, die seit dem Lauf in der Notiz gemacht wurde. Ebenso abgelehnt, solange die Notiz offene
+ *  Änderungsmarken trägt: das Modell hat nur die abgelehnte Fassung gelesen (`noteBody`), Ersetzen verwürfe die offenen Vorschläge. */
+export function noteReplacement(current: string | null, rootInput: string | null, output: string, problems: { gone: string; changed: string; openMarks: string }): { ok: true; text: string } | { ok: false; problem: string } {
   if (current === null) return { ok: false, problem: problems.gone };
   const { head, body } = splitFrontmatter(current);
-  if (rootInput === null || body !== rootInput) return { ok: false, problem: problems.changed };
+  const gelesen = splitFrontmatter(machineReadText(current)).body;
+  if (rootInput === null || gelesen !== rootInput) return { ok: false, problem: problems.changed };
+  if (gelesen !== body) return { ok: false, problem: problems.openMarks };
   return { ok: true, text: head + output };
 }

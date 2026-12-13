@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.149.0, src/apps/lingotuner/obsidian/app.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.152.0, src/apps/lingotuner/obsidian/app.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // LingoTuner — der Ablauf (Welle 41, gehoben aus lingotuner@0.18.0 `src/main.ts`): Einstellungen, Verbindung, Panel, Befehle, Einstellungs-Tab und der EINE Ausführungspfad (`tune`) für Panel und Anbieter-API.
 // Unterschiede zum Träger, mit Grund: die Mitschrift der Auswahl ist der Kit-Baustein `watchSelection`; die Hilfe-Zeile trägt die Kit-Texte; der Name der Quellnotiz kommt aus code-kit `splitFileName`.
 import { splitFileName } from "../../../kit/rel-path";
@@ -26,6 +26,7 @@ import { targetFor } from "../core/target";
 import { createTuneRun, type TuneRunDeps } from "../core/panel-run";
 import { sameTarget, type Target } from "../../../kit/panel-session";
 import { readNoteText } from "../../../kit/note-edit";
+import { machineReadText } from "../../../kit/machine-read";
 import { obsidianWritePorts } from "../../../kit-obsidian/write-ports";
 import { createPromptPanelHost } from "../../../kit-obsidian/prompt-panel-host";
 import { statusBarEnabled } from "../../../kit-obsidian/status-bar-item";
@@ -289,7 +290,8 @@ export class LingotunerApp {
   /** Text einer Notiz ohne Frontmatter (Quelle „Notiz“ im Panel, `path=` am CLI); `null`, wenn sie sich nicht lesen laesst. */
   async noteBody(path: string): Promise<string | null> {
     try {
-      return splitFrontmatter(await readNoteText(obsidianWritePorts(this.app), path)).body;
+      // Geht an das Modell (Quelle „Notiz“, `path=` am CLI): offene Änderungsmarken in abgelehnter Form. Kein Schreib- oder Vergleichsweg.
+      return splitFrontmatter(machineReadText(await readNoteText(obsidianWritePorts(this.app), path))).body;
     } catch {
       return null;
     }
@@ -418,6 +420,9 @@ export class LingotunerApp {
     // Ein Tunen = eine Nutzer-Handlung = eine turnId (apiVersion 4); das Lab klammert damit Aufrufe.
     const turnId = crypto.randomUUID();
     const r = await this.llm.complete({ messages }, {
+      notices: p.quiet !== true,
+      // Die Antwort kann in die Notiz zurückgehen (Notiz oder Markierung ersetzen, neue Notiz): kein Tausch von U+2011/U+202F, sonst ändern sich Zeichen des Nutzers still.
+      normalizeChars: false,
       ...(p.signal ? { signal: p.signal } : {}),
       ...(p.onToken ? { onToken: p.onToken } : {}),
       ...(p.onReasoning ? { onReasoning: p.onReasoning } : {}),

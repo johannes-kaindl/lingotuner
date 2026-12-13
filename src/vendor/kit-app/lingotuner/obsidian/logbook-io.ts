@@ -1,21 +1,10 @@
-// vendored from obsidian-kit@0.149.0, src/apps/lingotuner/obsidian/logbook-io.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.152.0, src/apps/lingotuner/obsidian/logbook-io.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 import { normalizePath, type App } from "obsidian";
-import { ensureDir } from "../../../kit/ensure-dir";
-import { pathReserved, reservePath } from "../../../kit-obsidian/path-reservation";
+import { appendOrCreateNote } from "../../../kit-obsidian/append-or-create-note";
 import { LOGBOOK_FRONTMATTER, logbookPath, renderLogEntry, type LogEntry } from "../core/logbook";
 
+/** Hängt den Eintrag an die Tagesdatei an oder legt sie an (Kit `appendOrCreateNote`, gegen gleichzeitiges Anlegen reserviert). Wirft, wenn nichts geschrieben wurde. */
 export async function appendLogEntry(app: App, folder: string, entry: LogEntry): Promise<void> {
-  const dir = normalizePath(folder.trim());
-  await ensureDir(app.vault.adapter, dir);   // samt Eltern, Rennen ist kein Fehler (code-kit; "" und "/" tun nichts)
-  const path = normalizePath(logbookPath(folder, entry.at));
-  const text = renderLogEntry(entry);
-  // Anhängen oder anlegen; das Anlegen reserviert den Pfad (Kit `path-reservation`): zwei Läufe, die gleichzeitig den ersten Eintrag des Tages schreiben,
-  // legen die Datei einmal an, der zweite wartet und hängt an (sonst überschriebe sein `vault.create` den ersten Eintrag still).
-  for (;;) {
-    const existing = app.vault.getFileByPath(path);
-    if (existing !== null) { await app.vault.append(existing, text); return; }
-    const release = reservePath(app, path);
-    if (release === null) { await pathReserved(app, path); continue; }
-    try { await app.vault.create(path, LOGBOOK_FRONTMATTER + text); return; } finally { release(); }
-  }
+  const written = await appendOrCreateNote(app, { path: normalizePath(logbookPath(folder, entry.at)), header: LOGBOOK_FRONTMATTER, text: renderLogEntry(entry) });
+  if (!written.ok) throw new Error(written.message);
 }

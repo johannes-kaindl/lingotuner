@@ -1,10 +1,10 @@
 {
   "sources": {
     "obsidian-kit": {
-      "ref": "0.149.0"
+      "ref": "0.152.0"
     },
     "code-kit": {
-      "ref": "0.123.0"
+      "ref": "0.124.0"
     }
   },
   "targets": [
@@ -90,7 +90,11 @@
         "word-diff",
         "fence-body",
         "text-clip",
-        "llm-answer"
+        "llm-answer",
+        "visible-line",
+        "machine-read",
+        "decode-entities",
+        "iso-date"
       ]
     },
     {
@@ -112,7 +116,8 @@
         "link-retarget",
         "vault-path",
         "vault-write-guard",
-        "unknown-overrides"
+        "unknown-overrides",
+        "link-sources"
       ],
       "rewrite": [
         [
@@ -206,7 +211,9 @@
         "snapshot-browser",
         "snapshot-strings",
         "named-list-settings",
-        "settings-overview"
+        "settings-overview",
+        "setting-rows",
+        "append-or-create-note"
       ],
       "rewrite": [
         [

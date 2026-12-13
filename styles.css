@@ -1,4 +1,4 @@
-/* LingoTuner — styles. Kopie der Kit-Konstanten LINGOTUNER_CSS, SETTING_BODY_HOST_CSS, CHANGE_REVIEW_CSS, REDLINE_CSS, REVIEW_LIST_CSS, SNAPSHOT_BROWSER_CSS (obsidian-kit 0.149.0, src/apps/lingotuner/css.ts und die Bausteine unter src/obsidian/); nicht hier ändern, sondern im Kit, dann `npm run styles`. */
+/* LingoTuner — styles. Kopie der Kit-Konstanten LINGOTUNER_CSS, SETTING_BODY_HOST_CSS, CHANGE_REVIEW_CSS, REDLINE_CSS, REVIEW_LIST_CSS, SNAPSHOT_BROWSER_CSS (obsidian-kit 0.152.0, src/apps/lingotuner/css.ts und die Bausteine unter src/obsidian/); nicht hier ändern, sondern im Kit, dann `npm run styles`. */
 /* Nur Theme-CSS-Variablen (UI-STANDARD). Praefix lt-. Kein !important. */
 /* Kit: CHAT_HOST_CSS (src/obsidian/chat-host.ts). */
 /* Host-Abstand im Hauptbereich auf dem Handy (0.76.0, Befund der Realprobe am iPhone: 215 px leere Fläche zwischen Senden und Tastatur). Die schwebende Navigationsleiste liegt über dem unteren Rand und braucht Platz
@@ -348,6 +348,12 @@
 .okit-prompt-panel-stream {
   min-height: 6em;
   max-height: 16em;
+}
+
+/* Nach dem Lauf steht das Ergebnis in Runde und Vorschau, der Rumpf ist leer: ohne Mindesthöhe nimmt der Bereich nur Denkblock und Statuszeile ein. Nicht schrumpfen, damit beide in einer vollen Spalte in der Box bleiben. */
+.okit-prompt-panel-stream.is-settled {
+  min-height: 0;
+  flex-shrink: 0;
 }
 
 /* Im Leerlauf (kein Lauf, kein Puffer) steht der Antwortbereich nur noch als Lesebereich im Baum: ein Pixel, unsichtbar, ohne Platz im Fluss (clip-path ist eine Store-Warnung, deshalb Deckkraft 0). Display none liesse die Ansage beim ersten Lauf unzuverlässig aus (aria-live). */

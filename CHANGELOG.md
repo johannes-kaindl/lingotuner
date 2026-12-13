@@ -4,6 +4,11 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Fixed
+
+- Documents rewritten from a model answer keep their non-breaking hyphens and narrow no-break spaces instead of having them silently replaced.
+- The description above saved presets is shown; runs from the CLI no longer pop up connection notices; open tracked changes in a note source reach the model in their rejected form, and replacing such a note now says to accept or reject the suggestions first.
+
 ## [0.21.0] — 2026-12-11
 
 ### Added

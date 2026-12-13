@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.149.0, src/apps/lingotuner/obsidian/cli.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.152.0, src/apps/lingotuner/obsidian/cli.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 /** Die Befehle von LingoTuner am Obsidian-CLI (Vertrag: code-kit `cli-contract`, Anmeldung: obsidian-kit `cli-actions`). Jede Aktion übersetzt nur: Getunt wird
  *  über die Anbieter-API (`createLingoTunerApi`, derselbe Ablauf wie das Panel), gespeichert und gelöscht wird über dieselben Methoden wie aus Panel und
  *  Einstellungen. Die Texte sind Englisch und laufen nicht über die Sprachtexte des Plugins. Eine Antwort trägt nie Adresse oder Schlüssel eines Endpunkts und
@@ -11,6 +11,7 @@ import type { LlmConnection } from "../../../kit-obsidian/llm-connection";
 import type { EndpointSourceResult } from "../../../kit/endpoint-source";
 import { CliActionError, cliNumberParam, cliStateText, type CliOutcome, type CliParamSpec } from "../../../kit/cli-contract";
 import { withTimeout } from "../../../kit/timeout";
+import { visibleLine } from "../../../kit/visible-line";
 import { findPreset, type LingoTunerApi } from "../core/api";
 import { DIMENSIONS, NEUTRAL, isNoop, presetFor, type Dials, type Level, type Preset } from "../core/dials";
 import type { TuneError } from "../core/llm/errors";
@@ -41,7 +42,7 @@ export interface LingotunerCliHost {
 
 const count = (n: number, one: string, many = `${one}s`): string => `${n} ${n === 1 ? one : many}`;
 const dialText = (d: Dials): string => DIMENSIONS.map((k) => `${k} ${d[k]}`).join(", ");
-const quoted = (s: string): string => `"${cliStateText(s).slice(0, 60)}"`;
+const quoted = (s: string): string => `"${visibleLine(s, 60, { ellipsis: true })}"`;
 
 const DIAL_ENDS: Record<keyof Dials, string> = {
   directness: "-2 direct to 2 indirect",

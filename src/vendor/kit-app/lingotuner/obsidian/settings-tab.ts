@@ -1,9 +1,10 @@
-// vendored from obsidian-kit@0.149.0, src/apps/lingotuner/obsidian/settings-tab.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.152.0, src/apps/lingotuner/obsidian/settings-tab.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 import { errorMessage } from "../../../kit/error-message";
 import { App, Notice, Plugin, PluginSettingTab, Setting, type SettingDefinitionItem } from "obsidian";
 import { getLang, t } from "../../../kit/i18n";
 import { namedListSettingDefinition } from "../../../kit-obsidian/named-list-settings";
 import { installSettingsOverviewRefresh, settingsOverviewDefinitions, type SettingsArea } from "../../../kit-obsidian/settings-overview";
+import { descRow, rawSettingItem } from "../../../kit-obsidian/setting-rows";
 import { installUpdateOnShow, refreshSettingsTab } from "../../../kit-obsidian/settings_walker";
 import { statusBarSettingDefinition } from "../../../kit-obsidian/status-bar-item";
 import { systemPromptSettingDefinition } from "../../../kit-obsidian/system-prompt-setting";
@@ -17,9 +18,6 @@ import type { LingoTunerSettings, UserPreset } from "../core/settings";
 import { DIMENSIONS, levelKey, normalizeDials, userPresetId, type Dials, type Level } from "../core/dials";
 import type { LlmConnection } from "../../../kit-obsidian/llm-connection";
 import type { LingoPanelHost } from "./view";
-
-/** Zeilen ohne Namen (Erklaerzeile, Hatch-Host) und Hatch-Zeilen mit Steuerung: der Host zeichnet sie, der strenge Typ verlangt mehr Felder. */
-const raw = (def: object): SettingDefinitionItem => def as unknown as SettingDefinitionItem;
 
 /** GitHub-Repo-Name der Hilfe-Zeile. */
 export const LINGOTUNER_REPO = "lingotuner";
@@ -74,16 +72,16 @@ export class LingoTunerSettingTab extends PluginSettingTab {
         kind: "fach",
         name: t("set.presets"),
         desc: t("set.areaPresetsDesc"),
-        items: [raw({ desc: t("set.presetsDesc") }), this.presetList()],
+        items: [descRow("", t("set.presetsDesc")), this.presetList()],
       },
       {
         kind: "storage",
         items: [
-          raw({ name: t("set.overrideFolder"), desc: t("set.overrideFolderDesc"), control: { type: "folder", key: "overrideFolder" } }),
-          raw({ name: t("set.overrideWrite"), desc: t("set.overrideWriteDesc"), render: (s: Setting) => { this.renderOverrideWrite(s); } }),
-          raw({ name: t("set.logbook"), desc: t("set.logbookDesc"), control: { type: "toggle", key: "logbookEnabled" } }),
-          raw({ name: t("set.logbookFolder"), desc: t("set.logbookFolderDesc"), control: { type: "folder", key: "logbookFolder" } }),
-          raw({ name: t("set.newNoteFolder"), desc: t("set.newNoteFolderDesc"), control: { type: "folder", key: "newNoteFolder" } }),
+          rawSettingItem({ name: t("set.overrideFolder"), desc: t("set.overrideFolderDesc"), control: { type: "folder", key: "overrideFolder" } }),
+          rawSettingItem({ name: t("set.overrideWrite"), desc: t("set.overrideWriteDesc"), render: (s: Setting) => { this.renderOverrideWrite(s); } }),
+          rawSettingItem({ name: t("set.logbook"), desc: t("set.logbookDesc"), control: { type: "toggle", key: "logbookEnabled" } }),
+          rawSettingItem({ name: t("set.logbookFolder"), desc: t("set.logbookFolderDesc"), control: { type: "folder", key: "logbookFolder" } }),
+          rawSettingItem({ name: t("set.newNoteFolder"), desc: t("set.newNoteFolderDesc"), control: { type: "folder", key: "newNoteFolder" } }),
         ],
       },
       {
@@ -110,7 +108,7 @@ export class LingoTunerSettingTab extends PluginSettingTab {
           const gap = this.connectionGap();
           return gap === null ? "" : t(gap === "endpoint" ? "set.noEndpointSet" : "set.noModelSet");
         },
-        items: [raw({ render: (s: Setting) => this.renderConnection(s) })],
+        items: [rawSettingItem({ name: "", render: (s: Setting) => this.renderConnection(s) })],
       },
     ];
   }

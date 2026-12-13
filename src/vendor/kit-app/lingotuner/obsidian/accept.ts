@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.149.0, src/apps/lingotuner/obsidian/accept.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.152.0, src/apps/lingotuner/obsidian/accept.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 /** Die Schreibwege des Panels und die Meldungen des Uebernehmens (Kit `panel-accept`). Geschrieben wird nur ueber den Rahmen: `acceptPanel` mit Schnappschuss
  *  (`snapshotBeforeWrite`, vom Rahmen gesetzt) und ueber den Editor (Strg+Z).
  *
@@ -16,6 +16,7 @@ import { t } from "../../../kit/i18n";
 import type { AcceptSpec, AcceptStrings } from "../../../kit-obsidian/panel-accept";
 import { resolveAcceptStrings } from "../../../kit-obsidian/panel-accept-strings";
 import type { PromptPanelWay } from "../../../kit-obsidian/prompt-panel";
+import { normalizeVaultDir } from "../../../kit/vault-path";
 
 /** Die Kit-Texte (`ACCEPT_STRINGS_EN/DE`); eigen bleiben nur die Saetze, die lingotuners Sache sind (Gegenlesung K-A): Notiz statt Ziel, Strg+Z im Erfolgssatz. */
 export function acceptStrings(lang: "en" | "de"): AcceptStrings {
@@ -45,7 +46,7 @@ export function noteSpec(session: () => TuneSession): Omit<AcceptSpec, "beforeWr
       const s = session();
       const round = activeRound(s.rounds);
       if (round === null) return { ok: false, problem: t("run.noop") };
-      return noteReplacement(current, rootInput(s.rounds), round.output, { gone: t("accept.sourceGone"), changed: t("out.sourceChanged") });
+      return noteReplacement(current, rootInput(s.rounds), round.output, { gone: t("accept.sourceGone"), changed: t("out.sourceChanged"), openMarks: t("out.openMarks") });
     },
   };
 }
@@ -80,7 +81,7 @@ export function newNoteSpec(session: () => TuneSession, deps: NewNoteDeps): Omit
       return round === null ? { ok: false, problem: t("run.noop") } : { ok: true, text: round.output };
     },
     newNote: (text) => {
-      const folder = deps.folder().trim().replace(/^\/+|\/+$/g, ""); // "/" heisst Wurzel wie bisher
+      const folder = normalizeVaultDir(deps.folder().trim()); // "/" heisst Wurzel wie bisher
       const base = rootSourceName(session().rounds) ?? deps.stamp();
       return { folder, name: `${base} ${t("out.newNoteSuffix")}`, content: text };
     },

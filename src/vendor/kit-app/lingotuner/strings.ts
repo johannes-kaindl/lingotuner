@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.149.0, src/apps/lingotuner/strings.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.152.0, src/apps/lingotuner/strings.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // LingoTuner — UI-Texte (EN kanonisch, DE Übersetzung; Kit-Konvention `…_STRINGS_EN/DE`). Aus lingotuner@0.18.0 `src/i18n/strings.ts` gehoben (Welle 41).
 // EN und DE MÜSSEN dieselben Schlüssel tragen und jeder Schlüssel braucht einen Leser (Tests `tests/apps/lingotuner/strings*.test.ts`). Entfallen gegenüber dem Träger: die vier `set.help.*` (die Hilfe-Zeile nimmt die Kit-Texte, `helpSettingDefinitionFor`).
 export const LINGOTUNER_STRINGS_EN: Record<string, string> = {
@@ -106,6 +106,7 @@ export const LINGOTUNER_STRINGS_EN: Record<string, string> = {
   "out.copied": "Copied to clipboard.",
   "out.newNoteSuffix": "(tuned)",
   "out.sourceChanged": "The selection or note changed since this result was made — select the original text again or tune anew.",
+  "out.openMarks": "The note has open suggested changes. Accept or reject them first, then replace the note.",
 
   "error.http": "The server rejected the request ({0}): {1}",
   "error.network": "The server did not answer.",
@@ -264,6 +265,7 @@ export const LINGOTUNER_STRINGS_DE: Record<string, string> = {
   "out.copied": "In die Zwischenablage kopiert.",
   "out.newNoteSuffix": "(getunt)",
   "out.sourceChanged": "Markierung oder Notiz haben sich seit diesem Ergebnis geändert — den ursprünglichen Text erneut markieren oder neu tunen.",
+  "out.openMarks": "Die Notiz hat offene Änderungsvorschläge. Erst annehmen oder ablehnen, dann die Notiz ersetzen.",
 
   "error.http": "Der Server hat die Anfrage abgelehnt ({0}): {1}",
   "error.network": "Der Server hat nicht geantwortet.",

@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.149.0, src/apps/lingotuner/core/examples/overrides.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.152.0, src/apps/lingotuner/core/examples/overrides.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 /** Override-Ordner im Vault: „leer heisst Auslieferungsstand" (REGISTRY, n=2: yijing-oracle, koda-agent).
  *  Kein Automatismus kopiert den Auslieferungsstand hinein — nur der Knopf in den Settings. */
 import { DIMENSIONS, type Dimension } from "../dials";
@@ -6,6 +6,7 @@ import { examplesFor, type PromptOverrides } from "../prompt";
 import { exampleKey, type ExampleLevel } from "./types";
 import { SHIPPED_SYSTEM } from "../prompt-text";
 import type { Lang } from "../../../../kit/i18n";
+import { joinVaultPath } from "../../../../kit/vault-path";
 
 export interface OverrideReader { read(path: string): Promise<string | null> }
 export interface OverrideWriter {
@@ -19,11 +20,6 @@ const EXAMPLE_LEVELS: readonly ExampleLevel[] = [-2, -1, 1, 2];
 
 export function exampleFileName(dim: Dimension, level: ExampleLevel): string {
   return `${dim}_${level}.md`;
-}
-
-function joinPath(folder: string, file: string): string {
-  const f = folder.trim().replace(/\/+$/, "");
-  return f === "" ? file : `${f}/${file}`;
 }
 
 export function parseExampleFile(text: string): { before: string; after: string } | null {
@@ -52,12 +48,12 @@ export async function loadOverrides(
   const problems: string[] = [];
   if (folder.trim() === "") return { overrides, problems };
 
-  const system = await reader.read(joinPath(folder, SYSTEM_FILE));
+  const system = await reader.read(joinVaultPath(folder.trim(), SYSTEM_FILE));
   if (system !== null && system.trim() !== "") overrides.system = system.trim();
 
   for (const d of DIMENSIONS) {
     for (const l of EXAMPLE_LEVELS) {
-      const path = joinPath(folder, exampleFileName(d, l));
+      const path = joinVaultPath(folder.trim(), exampleFileName(d, l));
       const raw = await reader.read(path);
       if (raw === null) continue;
       const pair = parseExampleFile(raw);
@@ -74,7 +70,7 @@ export async function writeShippedTexts(writer: OverrideWriter, folder: string, 
   await writer.ensureFolder(folder);
   let written = 0;
   const put = async (file: string, content: string): Promise<void> => {
-    const path = joinPath(folder, file);
+    const path = joinVaultPath(folder.trim(), file);
     if (await writer.exists(path)) return;
     await writer.write(path, content);
     written += 1;
