@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.152.0, src/apps/lingotuner/obsidian/cli.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.159.2, src/apps/lingotuner/obsidian/cli.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 /** Die Befehle von LingoTuner am Obsidian-CLI (Vertrag: code-kit `cli-contract`, Anmeldung: obsidian-kit `cli-actions`). Jede Aktion übersetzt nur: Getunt wird
  *  über die Anbieter-API (`createLingoTunerApi`, derselbe Ablauf wie das Panel), gespeichert und gelöscht wird über dieselben Methoden wie aus Panel und
  *  Einstellungen. Die Texte sind Englisch und laufen nicht über die Sprachtexte des Plugins. Eine Antwort trägt nie Adresse oder Schlüssel eines Endpunkts und
@@ -8,9 +8,8 @@ import type { Plugin } from "obsidian";
 import { cliTargetNote, registerCliActions, type CliAction, type CliCall, type CliRegistration } from "../../../kit-obsidian/cli-actions";
 import { realClock } from "../../../kit-obsidian/clock";
 import type { LlmConnection } from "../../../kit-obsidian/llm-connection";
-import type { EndpointSourceResult } from "../../../kit/endpoint-source";
-import { CliActionError, cliNumberParam, cliStateText, type CliOutcome, type CliParamSpec } from "../../../kit/cli-contract";
-import { withTimeout } from "../../../kit/timeout";
+import { endpointErrorSentence, type ApiErrorCode, type EndpointSourceResult } from "../../../kit/endpoint-source";
+import { CliActionError, cliCount, cliLimit, cliNumberParam, cliSealed, cliShown, cliTextParam, cliWithDeadline, cliStateText, type CliOutcome, type CliParamSpec } from "../../../kit/cli-contract";
 import { visibleLine } from "../../../kit/visible-line";
 import { findPreset, type LingoTunerApi } from "../core/api";
 import { DIMENSIONS, NEUTRAL, isNoop, presetFor, type Dials, type Level, type Preset } from "../core/dials";
@@ -23,7 +22,7 @@ import { LINGOTUNER_STRINGS_EN } from "../strings";
 export const TUNE_TIMEOUT_MS = 240_000;
 export const CHECK_TIMEOUT_MS = 60_000;
 
-const DEFAULT_LIMIT = 50;
+const PRESET_LIMIT = cliLimit("presets", { fallback: 50 });
 
 /** Was das CLI vom Ablauf braucht (`LingotunerApp`). */
 export interface LingotunerCliHost {
@@ -40,7 +39,7 @@ export interface LingotunerCliHost {
   deletePreset(name: string): Promise<void>;
 }
 
-const count = (n: number, one: string, many = `${one}s`): string => `${n} ${n === 1 ? one : many}`;
+const count = cliCount;
 const dialText = (d: Dials): string => DIMENSIONS.map((k) => `${k} ${d[k]}`).join(", ");
 const quoted = (s: string): string => `"${visibleLine(s, 60, { ellipsis: true })}"`;
 
@@ -63,12 +62,8 @@ function dialsOf(values: CliCall["values"], base: Dials): Dials | null {
   return out;
 }
 
-/** Ein genannter, aber leerer Wert wird nicht still übergangen. */
-function nonEmpty(values: CliCall["values"], name: string): string | undefined {
-  const v = values[name];
-  if (v !== undefined && v.trim() === "") throw new CliActionError("usage", `parameter "${name}" is empty`);
-  return v;
-}
+/** Ein genannter, aber leerer Wert wird nicht still übergangen (`usage`). `raw`: der Text bleibt mit seinem Leerraum (der zu schreibende Text, die Anmerkung). */
+const nonEmpty = (values: CliCall["values"], name: string, raw = false): string | undefined => cliTextParam(values, name, { raw });
 
 const builtinName = (id: string): string => LINGOTUNER_STRINGS_EN[`preset.${id}`] ?? id;
 
@@ -77,40 +72,32 @@ function presetRow(p: Preset): { id: string; name: string; builtin: boolean; dia
 }
 
 function listPresets(host: LingotunerCliHost, call: CliCall): CliOutcome {
-  const limit = cliNumberParam(call.values, "limit", { fallback: DEFAULT_LIMIT, min: 1, whole: true });
   const all = allPresets(host.settings);
   const own = all.filter((p) => p.label !== null).length;
-  const items = all.slice(0, limit).map(presetRow);
+  const cut = cliShown(all, PRESET_LIMIT.read(call.values));
+  const items = cut.shown.map(presetRow);
   return {
     summary: `${count(all.length - own, "built-in preset")} and ${count(own, "own preset")}.`,
     effect: "none",
     details: [
       ...items.map((i) => `${i.id} (${i.builtin ? "built-in" : "own"}, ${i.name}): ${dialText(i.dials)}`),
-      ...(all.length > items.length ? [`${all.length - items.length} more not shown (limit=${limit})`] : []),
+      ...cut.more,
     ],
-    data: { total: all.length, own, truncated: all.length > items.length, items },
+    data: { total: all.length, own, truncated: cut.truncated, items },
   };
 }
 
 // ── Endpunkt ───────────────────────────────────────────────────────────────────────────────────────
 
-/** Gründe des Managers, die eine Antwort nennen darf. Der Manager ist ein fremdes Plugin: Ein anderes Wort von dort wird nicht wiederholt. */
-const REASONS: Readonly<Record<string, string>> = {
-  "no-endpoint": "the LLM Endpoint Manager offers no endpoint for chat",
-  "not-found": "the chosen endpoint does not exist any more",
-  disabled: "the chosen endpoint is switched off",
-  "secret-missing": "the key of the chosen endpoint is missing in the keychain",
-  unreachable: "the LLM Endpoint Manager did not answer",
-};
-
-const reasonOf = (r: EndpointSourceResult): string | undefined =>
-  r.reason !== undefined && Object.prototype.hasOwnProperty.call(REASONS, r.reason) ? r.reason : undefined;
+/** Der Grund des Managers, wenn das Kit ihn kennt. Der Manager ist ein fremdes Plugin: ein anderes Wort von dort wird nicht wiederholt. */
+const reasonOf = (r: EndpointSourceResult): ApiErrorCode | undefined =>
+  endpointErrorSentence(r.reason) === undefined ? undefined : r.reason;
 
 /** Warum die Auflösung kein Ziel ergab, in eigenen Worten: ohne Adresse und ohne Schlüssel. */
 function whyNoEndpoint(host: LingotunerCliHost, r: EndpointSourceResult): { code: string; text: string } {
   if (r.kind === "manager") {
     const code = reasonOf(r) ?? "no-endpoint";
-    return { code, text: `${REASONS[code]} (${code})` };
+    return { code, text: `${endpointErrorSentence(code)} (${code})` };
   }
   return host.settings.endpoints.some((e) => e.url.trim() !== "")
     ? { code: "unreachable", text: "none of the endpoints in the settings of the plugin answers" }
@@ -119,22 +106,14 @@ function whyNoEndpoint(host: LingotunerCliHost, r: EndpointSourceResult): { code
 
 const modelName = (model: string): string | undefined => (model === "" ? undefined : cliStateText(model));
 
-/** `work` höchstens `ms` lang; danach `failed`. Fremde Fehlertexte gehen nicht in die Antwort (sie können die Adresse tragen). */
-async function bounded<T>(what: string, ms: number, work: (signal: AbortSignal) => Promise<T>): Promise<T> {
-  const controller = new AbortController();
-  let r: Awaited<ReturnType<typeof withTimeout<T>>>;
-  try {
-    r = await withTimeout(work(controller.signal), ms, realClock);
-  } catch (e) {
-    if (e instanceof CliActionError) throw e;
-    console.warn(`LingoTuner: CLI ${what} failed`, e);
-    throw new CliActionError("failed", `${what} failed with an unexpected error`, "The developer console of Obsidian has the details.");
-  }
-  if (r.timedOut) {
-    controller.abort();
-    throw new CliActionError("failed", `${what} did not finish within ${ms / 1000} s and was given up`, "Try lingotuner:connection-test, a shorter text or a faster model.");
-  }
-  return r.value;
+/** `work` höchstens `ms` lang; danach `failed`. Fremde Fehlertexte gehen nicht in die Antwort (sie können die Adresse tragen): `cliSealed` ersetzt sie. */
+function bounded<T>(what: string, ms: number, work: (signal: AbortSignal) => Promise<T>): Promise<T> {
+  return cliSealed(
+    () => cliWithDeadline(work, { what, ms, timers: realClock, hint: "Try lingotuner:connection-test, a shorter text or a faster model." }),
+    `${what} failed with an unexpected error`,
+    "The developer console of Obsidian has the details.",
+    { onForeign: (e) => { console.warn(`LingoTuner: CLI ${what} failed`, e); } },
+  );
 }
 
 async function connectionTest(host: LingotunerCliHost): Promise<CliOutcome> {
@@ -155,7 +134,7 @@ async function connectionTest(host: LingotunerCliHost): Promise<CliOutcome> {
         ? `The endpoint ${from} answers and lists ${count(list.models.length, "model")}; the next run would use ${model ?? "the model the server picks"}.`
         : `The endpoint ${from} does not answer.`,
       effect: "none",
-      details: skipped === undefined ? [] : [`the endpoint chosen in LingoTuner was skipped, the automatic one is used: ${REASONS[skipped]} (${skipped})`],
+      details: skipped === undefined ? [] : [`the endpoint chosen in LingoTuner was skipped, the automatic one is used: ${endpointErrorSentence(skipped)} (${skipped})`],
       data: {
         reachable: list.reachable, source, models: list.models.length,
         ...(model === undefined ? {} : { model }),
@@ -190,11 +169,11 @@ interface TuneRequest {
 
 /** Alles, was ohne Server entscheidbar ist: genau eine Quelle, Voreinstellung oder Regler, und etwas zu tun. */
 function tuneRequest(host: LingotunerCliHost, call: CliCall): TuneRequest {
-  const text = nonEmpty(call.values, "input");
+  const text = nonEmpty(call.values, "input", true);
   const target = call.target;
   if ((text !== undefined) === (target !== null)) throw new CliActionError("usage", "give exactly one source: input=, path= or file=");
   const wanted = nonEmpty(call.values, "preset");
-  const note = nonEmpty(call.values, "note") ?? "";
+  const note = nonEmpty(call.values, "note", true) ?? "";
   const own = dialsOf(call.values, NEUTRAL);
   if (wanted !== undefined && own !== null) throw new CliActionError("usage", "give either preset= or dials, not both");
   let preset: Preset | undefined;
@@ -317,7 +296,7 @@ export function lingotunerCliActions(host: LingotunerCliHost): CliAction[] {
       name: "presets",
       description: "List the built-in and own presets: id, name and the four dial values. Writes nothing.",
       writes: false,
-      params: [{ name: "limit", value: "<n>", description: `At most this many presets (default ${DEFAULT_LIMIT}).` }],
+      params: [PRESET_LIMIT.param],
       run: (call) => listPresets(host, call),
     },
     {

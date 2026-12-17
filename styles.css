@@ -1,4 +1,4 @@
-/* LingoTuner — styles. Kopie der Kit-Konstanten LINGOTUNER_CSS, SETTING_BODY_HOST_CSS, CHANGE_REVIEW_CSS, REDLINE_CSS, REVIEW_LIST_CSS, SNAPSHOT_BROWSER_CSS (obsidian-kit 0.152.0, src/apps/lingotuner/css.ts und die Bausteine unter src/obsidian/); nicht hier ändern, sondern im Kit, dann `npm run styles`. */
+/* LingoTuner — styles. Kopie der Kit-Konstanten LINGOTUNER_CSS, SETTING_BODY_HOST_CSS, CHANGE_REVIEW_CSS, REDLINE_CSS, REVIEW_LIST_CSS, SNAPSHOT_BROWSER_CSS (obsidian-kit 0.159.2, src/apps/lingotuner/css.ts und die Bausteine unter src/obsidian/); nicht hier ändern, sondern im Kit, dann `npm run styles`. */
 /* Nur Theme-CSS-Variablen (UI-STANDARD). Praefix lt-. Kein !important. */
 /* Kit: CHAT_HOST_CSS (src/obsidian/chat-host.ts). */
 /* Host-Abstand im Hauptbereich auf dem Handy (0.76.0, Befund der Realprobe am iPhone: 215 px leere Fläche zwischen Senden und Tastatur). Die schwebende Navigationsleiste liegt über dem unteren Rand und braucht Platz
@@ -479,6 +479,16 @@ textarea.okit-prompt-field { resize: vertical; min-height: calc(var(--size-4-12)
 }
 /* Kit: SETTINGS_OVERVIEW_CSS (src/obsidian/settings-overview.ts). */
 .okit-overview-warning .okit-status { font-size: var(--font-ui-medium); color: var(--text-normal); }
+.okit-overview-jump { cursor: var(--cursor-link); }
+.okit-overview-jump:focus-visible { box-shadow: 0 0 0 2px var(--background-modifier-border-focus); border-radius: var(--radius-s); }
+.okit-overview-jump .setting-item-control { flex: 0 0 auto; gap: var(--size-4-2); }
+.okit-overview-value { color: var(--text-muted); font-size: var(--font-ui-small); max-width: 9em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.okit-overview-chevron { display: flex; color: var(--text-muted); }
+.okit-overview-jump .okit-status-label { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; border: 0; overflow: hidden; white-space: nowrap; }
+.setting-item.okit-overview-jump { align-items: center; }
+.is-phone .modal .setting-item.okit-overview-jump { flex-direction: row; align-items: center; }
+.is-phone .modal .setting-item.okit-overview-jump .setting-item-info { flex: 1 1 0; min-width: 0; }
+.is-phone .modal .setting-item.okit-overview-jump .setting-item-control { width: auto; justify-content: flex-end; }
 /* Kit: STATUS_INDICATOR_CSS (src/obsidian/status-indicator.ts). */
 .okit-status { display: flex; gap: var(--size-2-2); align-items: center; font-size: var(--font-ui-small); color: var(--text-muted); }
 .okit-status-icon { display: inline-flex; align-items: center; }
@@ -961,6 +971,7 @@ textarea.okit-prompt-field { resize: vertical; min-height: calc(var(--size-4-12)
   gap: var(--size-4-2);
 }
 
+.okit-review-select { display: flex; align-items: center; gap: var(--size-4-2); min-height: var(--size-4-12); }
 .okit-review-owner-select {
   flex: 1 1 auto;
   min-height: calc(var(--size-4-10) + var(--size-4-1));
@@ -1454,6 +1465,7 @@ textarea.okit-prompt-field { resize: vertical; min-height: calc(var(--size-4-12)
   gap: var(--size-4-2);
 }
 
+.okit-review-select { display: flex; align-items: center; gap: var(--size-4-2); min-height: var(--size-4-12); }
 .okit-review-owner-select {
   flex: 1 1 auto;
   min-height: calc(var(--size-4-10) + var(--size-4-1));

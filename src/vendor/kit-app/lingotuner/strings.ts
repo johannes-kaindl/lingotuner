@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.152.0, src/apps/lingotuner/strings.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.159.2, src/apps/lingotuner/strings.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // LingoTuner — UI-Texte (EN kanonisch, DE Übersetzung; Kit-Konvention `…_STRINGS_EN/DE`). Aus lingotuner@0.18.0 `src/i18n/strings.ts` gehoben (Welle 41).
 // EN und DE MÜSSEN dieselben Schlüssel tragen und jeder Schlüssel braucht einen Leser (Tests `tests/apps/lingotuner/strings*.test.ts`). Entfallen gegenüber dem Träger: die vier `set.help.*` (die Hilfe-Zeile nimmt die Kit-Texte, `helpSettingDefinitionFor`).
 export const LINGOTUNER_STRINGS_EN: Record<string, string> = {
@@ -108,14 +108,10 @@ export const LINGOTUNER_STRINGS_EN: Record<string, string> = {
   "out.sourceChanged": "The selection or note changed since this result was made — select the original text again or tune anew.",
   "out.openMarks": "The note has open suggested changes. Accept or reject them first, then replace the note.",
 
-  "error.http": "The server rejected the request ({0}): {1}",
-  "error.network": "The server did not answer.",
   "error.transportMissing": "{0}",
   "error.corsSuspected": "The server is reachable, but the stream was blocked by the browser (CORS). In LM Studio enable CORS in the server settings; for Ollama set OLLAMA_ORIGINS=app://obsidian.md.",
   "error.thoughtOnly": "The model only reasoned and returned no text. Turn thinking off or raise the token limit.",
   "error.empty": "The model returned an empty answer.",
-  "error.aborted": "Cancelled.",
-  "error.timeout": "No answer within {0} seconds. Check the server.",
   "error.shortcut.timeout": "The Apple Intelligence shortcut did not answer in time. Check that the shortcut exists and is named exactly as set in the LLM Endpoint Manager.",
   "error.shortcut.busy": "Another Apple Intelligence request is still running. Wait for it, then try again.",
   "error.shortcut.cancel": "The Apple Intelligence shortcut was cancelled.",
@@ -267,14 +263,10 @@ export const LINGOTUNER_STRINGS_DE: Record<string, string> = {
   "out.sourceChanged": "Markierung oder Notiz haben sich seit diesem Ergebnis geändert — den ursprünglichen Text erneut markieren oder neu tunen.",
   "out.openMarks": "Die Notiz hat offene Änderungsvorschläge. Erst annehmen oder ablehnen, dann die Notiz ersetzen.",
 
-  "error.http": "Der Server hat die Anfrage abgelehnt ({0}): {1}",
-  "error.network": "Der Server hat nicht geantwortet.",
   "error.transportMissing": "{0}",
   "error.corsSuspected": "Der Server ist erreichbar, aber der Browser hat den Stream blockiert (CORS). In LM Studio CORS in den Server-Einstellungen einschalten; für Ollama OLLAMA_ORIGINS=app://obsidian.md setzen.",
   "error.thoughtOnly": "Das Modell hat nur gedacht und keinen Text geliefert. Denken ausschalten oder das Token-Limit erhöhen.",
   "error.empty": "Das Modell hat eine leere Antwort geliefert.",
-  "error.aborted": "Abgebrochen.",
-  "error.timeout": "Keine Antwort innerhalb von {0} Sekunden. Server prüfen.",
   "error.shortcut.timeout": "Der Apple-Intelligence-Kurzbefehl hat nicht rechtzeitig geantwortet. Prüfen, ob der Kurzbefehl existiert und genau so heißt, wie im LLM Endpoint Manager eingetragen.",
   "error.shortcut.busy": "Eine andere Apple-Intelligence-Anfrage läuft noch. Abwarten und dann erneut versuchen.",
   "error.shortcut.cancel": "Der Apple-Intelligence-Kurzbefehl wurde abgebrochen.",

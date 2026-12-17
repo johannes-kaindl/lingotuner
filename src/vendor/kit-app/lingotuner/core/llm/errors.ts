@@ -1,4 +1,6 @@
-// vendored from obsidian-kit@0.152.0, src/apps/lingotuner/core/llm/errors.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.159.2, src/apps/lingotuner/core/llm/errors.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+import { chatErrorText } from "../../../../kit-obsidian/chat-error-text";
+import { resolveChatWindowStrings } from "../../../../kit-obsidian/chat-window-strings";
 import { classifyShortcutFailure as classifyKitShortcutFailure, type ShortcutFailure } from "../../../../kit/shortcut-failure";
 
 export type TuneError =
@@ -12,17 +14,19 @@ export type TuneError =
   | { kind: "timeout"; seconds: number }
   | { kind: "shortcut"; reason: ShortcutFailure; detail: string };
 
-export function errorMessageKey(e: TuneError): { key: string; args: string[] } {
+/** Der Satz für den Nutzer. Netz, Antwortstatus und Frist sagt das Kit (`chatErrorText`, W47 E9: ein Wortlaut für alle Chat-Träger, die Server-Begründung geschwärzt und
+ *  gekürzt); die Fehler, die nur LingoTuner kennt (CORS-Verdacht, nur Gedanken, leere Antwort, Transport, Kurzbefehl), tragen eigene Sprachtexte. */
+export function tuneErrorText(e: TuneError, lang: "de" | "en", t: (key: string, ...args: string[]) => string): string {
   switch (e.kind) {
-    case "http": return { key: "error.http", args: [String(e.status), e.detail] };
-    case "network": return { key: "error.network", args: [] };
-    case "transport-missing": return { key: "error.transportMissing", args: [e.text] };
-    case "cors-suspected": return { key: "error.corsSuspected", args: [] };
-    case "thought-only": return { key: "error.thoughtOnly", args: [] };
-    case "empty": return { key: "error.empty", args: [] };
-    case "aborted": return { key: "error.aborted", args: [] };
-    case "timeout": return { key: "error.timeout", args: [String(e.seconds)] };
-    case "shortcut": return { key: `error.shortcut.${e.reason}`, args: [e.detail] };
+    case "http": return chatErrorText({ kind: "http", status: e.status, detail: e.detail }, resolveChatWindowStrings({ lang }));
+    case "network": return chatErrorText({ kind: "network" }, resolveChatWindowStrings({ lang }));
+    case "timeout": return chatErrorText({ kind: "timeout", timeoutSeconds: e.seconds }, resolveChatWindowStrings({ lang }));
+    case "aborted": return chatErrorText({ kind: "aborted" }, resolveChatWindowStrings({ lang }));
+    case "transport-missing": return t("error.transportMissing", e.text);
+    case "cors-suspected": return t("error.corsSuspected");
+    case "thought-only": return t("error.thoughtOnly");
+    case "empty": return t("error.empty");
+    case "shortcut": return t(`error.shortcut.${e.reason}`, e.detail);
   }
 }
 

@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.152.0, src/apps/lingotuner/core/logbook.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.159.2, src/apps/lingotuner/core/logbook.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 import { t } from "../../../kit/i18n";
 import { localDate, localTime, localYearMonth } from "../../../kit/local-stamp";
 import { joinVaultPath } from "../../../kit/vault-path";

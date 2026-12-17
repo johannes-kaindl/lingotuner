@@ -1,10 +1,10 @@
 {
   "sources": {
     "obsidian-kit": {
-      "ref": "0.152.0"
+      "ref": "0.159.2"
     },
     "code-kit": {
-      "ref": "0.124.0"
+      "ref": "0.129.2"
     }
   },
   "targets": [
@@ -94,7 +94,13 @@
         "visible-line",
         "machine-read",
         "decode-entities",
-        "iso-date"
+        "iso-date",
+        "filename-template",
+        "frontmatter-field",
+        "list-summary",
+        "loopback",
+        "string-list",
+        "validate-input"
       ]
     },
     {
@@ -117,7 +123,9 @@
         "vault-path",
         "vault-write-guard",
         "unknown-overrides",
-        "link-sources"
+        "link-sources",
+        "output-target",
+        "shared-settings"
       ],
       "rewrite": [
         [
@@ -213,7 +221,11 @@
         "named-list-settings",
         "settings-overview",
         "setting-rows",
-        "append-or-create-note"
+        "append-or-create-note",
+        "chat-error-text",
+        "chat-window-strings",
+        "replace-file-safely",
+        "shared-settings"
       ],
       "rewrite": [
         [

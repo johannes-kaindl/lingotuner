@@ -1,12 +1,12 @@
 {
   "source": "code-kit",
-  "version": "0.124.0",
-  "sha": "8bc6332",
+  "version": "0.129.2",
+  "sha": "4a23495",
   "code_kit_version": "0.7.0",
-  "vendored": "clipboard.ts, link-guard.ts, remote-resources.ts, leave-tree.ts, embed-prefix.ts, sse.ts, endpoint.ts, endpoint_config.ts, endpoint_diagnostics.ts, model-choice.ts, model-list-cache.ts, reasoning.ts, capabilities.ts, think-splitter.ts, think-toggle.ts, timeout.ts, error_body.ts, i18n.ts, settings.ts, sampling-profiles.ts, backend-probe.ts, redact.ts, safe-markdown.ts, secrets.ts, rounds.ts, panel-session.ts, run-slot.ts, model-context.ts, embeddings-client.ts, slug.ts, local-stamp.ts, anthropic-wire.ts, error-message.ts, panel-host.ts, fences.ts, text-window.ts, rotation.ts, ensure-dir.ts, bytes-equal.ts, rel-path.ts, prompt-override.ts, editor-span.ts, filename-policy.ts, regexp-escape.ts, debounce.ts, is-record.ts, cli-contract.ts, change-review.ts, clip-context.ts, code-spans.ts, critic-compare.ts, critic-markup.ts, critic-proposal.ts, critic-review.ts, diff.ts, fnv1a.ts, fold-case.ts, format-bytes.ts, run-manifest.ts, sha256.ts, text-anchor.ts, word-diff.ts, fence-body.ts, text-clip.ts, llm-answer.ts, visible-line.ts, machine-read.ts, decode-entities.ts, iso-date.ts",
+  "vendored": "clipboard.ts, link-guard.ts, remote-resources.ts, leave-tree.ts, embed-prefix.ts, sse.ts, endpoint.ts, endpoint_config.ts, endpoint_diagnostics.ts, model-choice.ts, model-list-cache.ts, reasoning.ts, capabilities.ts, think-splitter.ts, think-toggle.ts, timeout.ts, error_body.ts, i18n.ts, settings.ts, sampling-profiles.ts, backend-probe.ts, redact.ts, safe-markdown.ts, secrets.ts, rounds.ts, panel-session.ts, run-slot.ts, model-context.ts, embeddings-client.ts, slug.ts, local-stamp.ts, anthropic-wire.ts, error-message.ts, panel-host.ts, fences.ts, text-window.ts, rotation.ts, ensure-dir.ts, bytes-equal.ts, rel-path.ts, prompt-override.ts, editor-span.ts, filename-policy.ts, regexp-escape.ts, debounce.ts, is-record.ts, cli-contract.ts, change-review.ts, clip-context.ts, code-spans.ts, critic-compare.ts, critic-markup.ts, critic-proposal.ts, critic-review.ts, diff.ts, fnv1a.ts, fold-case.ts, format-bytes.ts, run-manifest.ts, sha256.ts, text-anchor.ts, word-diff.ts, fence-body.ts, text-clip.ts, llm-answer.ts, visible-line.ts, machine-read.ts, decode-entities.ts, iso-date.ts, filename-template.ts, frontmatter-field.ts, list-summary.ts, loopback.ts, string-list.ts, validate-input.ts",
   "note": "Verbatim snapshot aus ZWEI Quellen (obsidian-kit + code-kit); welche Datei woher stammt, sagt ihr eigener Kopf. Never hand-edit. Re-vendor via tools/sync-kit.sh. version/sha gelten AUSSCHLIESSLICH fuer die unter \"vendored\" gelisteten Dateien. kit-obsidian/ siehe dortige VENDOR.json.",
-  "obsidian_kit_version": "0.152.0",
-  "obsidian_kit_sha": "ba792f8",
-  "obsidian_kit_vendored": "endpoint-source.ts, endpoint-secret-hook.ts, shortcut-failure.ts, override-guard.ts, block-writer.ts, note-edit.ts, plugin-id.ts, frontmatter.ts, filename-sanitizer-source.ts, link-target.ts, llm-settings.ts, link-retarget.ts, vault-path.ts, vault-write-guard.ts, unknown-overrides.ts, link-sources.ts",
+  "obsidian_kit_version": "0.159.2",
+  "obsidian_kit_sha": "68b3191",
+  "obsidian_kit_vendored": "endpoint-source.ts, endpoint-secret-hook.ts, shortcut-failure.ts, override-guard.ts, block-writer.ts, note-edit.ts, plugin-id.ts, frontmatter.ts, filename-sanitizer-source.ts, link-target.ts, llm-settings.ts, link-retarget.ts, vault-path.ts, vault-write-guard.ts, unknown-overrides.ts, link-sources.ts, output-target.ts, shared-settings.ts",
   "license": "AGPL-3.0-or-later"
 }

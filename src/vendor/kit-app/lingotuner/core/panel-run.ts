@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.152.0, src/apps/lingotuner/core/panel-run.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.159.2, src/apps/lingotuner/core/panel-run.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 /** Der Lauf des Panels (Halter-Option `run` des Kit-Rahmens): Eingabe bestimmen, `tune()` des Plugins rufen, Ergebnis als Runde.
  *
  *  Panel und Anbieter-API gehen denselben Ausfuehrungspfad: `tune` ist `LingoTunerPlugin.tune()` (Endpunkt, Overrides, Prompt, Stream, Lab, Logbuch); hier steht nur,
@@ -10,11 +10,11 @@
 import { isNoop, type Dials } from "./dials";
 import { rootSourceName, type Round, type TuneSession } from "./session";
 import type { TuneResult } from "./llm/client";
-import { errorMessageKey } from "./llm/errors";
+import { tuneErrorText } from "./llm/errors";
 import type { HostRunCall, HostRunResult } from "../../../kit/panel-host";
 import type { Target } from "../../../kit/panel-session";
 import { pushRound } from "../../../kit/rounds";
-import { t } from "../../../kit/i18n";
+import { getLang, t } from "../../../kit/i18n";
 
 export interface TuneCall {
   text: string;
@@ -68,8 +68,7 @@ export function createTuneRun(d: TuneRunDeps, opts: { fromSource?: boolean } = {
     if (signal.aborted) return { ok: false, kind: "aborted" };
     if (!result.ok) {
       if (result.error.kind === "aborted") return { ok: false, kind: "aborted" };
-      const { key, args } = errorMessageKey(result.error);
-      return { ok: false, kind: "error", message: t(key, ...args) };
+      return { ok: false, kind: "error", message: tuneErrorText(result.error, getLang() === "de" ? "de" : "en", t) };
     }
     const round: Round = {
       dials: { ...dials }, note, input, output: result.text, model: result.model || model, at: (d.now ?? Date.now)(),
