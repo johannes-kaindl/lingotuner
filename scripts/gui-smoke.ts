@@ -13,7 +13,7 @@
  *
  *   export REPO=lingotuner PORT=<port> \
  *     && python3 ~/.claude/hooks/obsidian-cdp-lock.py acquire --label lingotuner --intent "GUI-Smoke" --exclusive focus --port <port> --ttl 900 \
- *     && ../tools/obsidian-cdp/messlauf.sh
+ *     && ../../tools/obsidian-cdp/messlauf.sh
  *
  * Abschnitt C laeuft gegen den zentralen LLM-Stub; `--model <id>` faehrt echt gegen :1234 (dann `SMOKE_ARGS="--model <id>"`).
  *
@@ -44,15 +44,15 @@ import { copyFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from
 import { join } from "node:path";
 import { cwd } from "node:process";
 
-import { fakeManagerAendereMit as fakeManagerAendere } from "../../tools/obsidian-cdp/fake-manager.js";
-import { Cdp, attachTo, beimAbbruch, bereiteInstanzVor, clickReal, closeExtraLeaves, entferneFakeManager, installFakeManager as installZentralFakeManager, istAbgebrochen, leseEinstellungen, notices, oeffneBereich, oeffnePluginEinstellungen, pollUntil, requireVisible, schliesseEinstellungen, setPluginSetting } from "../../tools/obsidian-cdp/cdp.js";
-import { startLlmStub, type AntwortSpec } from "../../tools/obsidian-cdp/llm-stub.js";
-import { messeFolge, zeichneFolge } from "../../tools/obsidian-cdp/folge.js";
-import { gegenprobeErreichbarkeit, gegenprobeFokus, messeDenkblockKopierbar, messeErreichbarkeit, messeFokusErhalt, messeFokusFenster, mitHoehe, zeichneDenkblock, zeichnePflicht, fokusAufraeumSkript, type PflichtBilanz, type PflichtTeilurteil } from "../../tools/obsidian-cdp/pflichtpunkte.js";
-import { createBilanz, parseArgs, runDriver } from "../../tools/obsidian-cdp/bilanz.js";
-import { boxAround, capture } from "../../tools/obsidian-cdp/shot.js";
-import { buildVault, requireEigenerBuild, stagingVaultDir } from "../../tools/obsidian-cdp/vault.js";
-import { lehneLaunchAb } from "../../tools/obsidian-cdp/zweitinstanz.js";
+import { fakeManagerAendereMit as fakeManagerAendere } from "../../../tools/obsidian-cdp/fake-manager.js";
+import { Cdp, attachTo, beimAbbruch, bereiteInstanzVor, clickReal, closeExtraLeaves, entferneFakeManager, installFakeManager as installZentralFakeManager, istAbgebrochen, leseEinstellungen, notices, oeffneBereich, oeffnePluginEinstellungen, pollUntil, requireVisible, schliesseEinstellungen, setPluginSetting } from "../../../tools/obsidian-cdp/cdp.js";
+import { startLlmStub, type AntwortSpec } from "../../../tools/obsidian-cdp/llm-stub.js";
+import { messeFolge, zeichneFolge } from "../../../tools/obsidian-cdp/folge.js";
+import { gegenprobeErreichbarkeit, gegenprobeFokus, messeDenkblockKopierbar, messeErreichbarkeit, messeFokusErhalt, messeFokusFenster, mitHoehe, zeichneDenkblock, zeichnePflicht, fokusAufraeumSkript, type PflichtBilanz, type PflichtTeilurteil } from "../../../tools/obsidian-cdp/pflichtpunkte.js";
+import { createBilanz, parseArgs, runDriver } from "../../../tools/obsidian-cdp/bilanz.js";
+import { boxAround, capture } from "../../../tools/obsidian-cdp/shot.js";
+import { buildVault, requireEigenerBuild, stagingVaultDir } from "../../../tools/obsidian-cdp/vault.js";
+import { lehneLaunchAb } from "../../../tools/obsidian-cdp/zweitinstanz.js";
 
 const REPO_NAME = "lingotuner";
 const PLUGIN_ID = "lingotuner";
