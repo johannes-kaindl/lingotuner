@@ -1,8 +1,8 @@
 # AGENTS.md
 
-Orientierung für KI-Agenten (Claude Code, Codex, …) und Mitwirkende an diesem Repository. Workspace-weite Standards: [`../../../workspace/_docs/CONVENTIONS.md`](../../../workspace/_docs/CONVENTIONS.md).
+Orientierung für KI-Agenten (Claude Code, Codex, …) und Mitwirkende an diesem Repository. Workspace-weite Standards: [`../../workspace/_docs/CONVENTIONS.md`](../../workspace/_docs/CONVENTIONS.md).
 
-Für neue Vorhaben gilt: erst Kit-first-Sondierung (`../../AGENTS.md` + `../../REGISTRY.md`), dann `superpowers:brainstorming` → Spec → Plan → TDD. Stand: CHANGELOG.
+Für neue Vorhaben gilt: erst Kit-first-Sondierung (`../AGENTS.md` + `../REGISTRY.md`), dann `superpowers:brainstorming` → Spec → Plan → TDD. Stand: CHANGELOG.
 
 ## Project character
 
@@ -64,7 +64,7 @@ npm run gate                      # lint + alle Typechecks + test + check:pure +
 npm run lab:tune                  # Prompt-Lab gegen den lokalen Endpunkt (scripts/tune-lab.ts)
 npm run smoke:gui                 # GUI-Smoke gegen ein laufendes Obsidian (scripts/gui-smoke.ts)
 npm run shots -- --port <p> --only <hero|rounds|settings|dials>   # README-Bilder (Zweitinstanz, Vertrag: docs/images/README.md); npm run shots:check = readme_lint; --only pruef --bilder <ordner>: Prüfbilder hell/dunkel, 300 und 366 px
-npm run release / version-bump / preflight   # delegieren ans zentrale ../../tools/release/ (Dach)
+npm run release / version-bump / preflight   # delegieren ans zentrale ../tools/release/ (Dach)
 ```
 
 **Lab** (Prompt-Qualität messen, ein Lauf ist eine Anekdote): `npm run lab:tune -- --model <id> --lang de --runs 2`, Rezept in `docs/internal/LAB.md`.
@@ -76,7 +76,7 @@ npm run release / version-bump / preflight   # delegieren ans zentrale ../../too
 - **TS strict + `noImplicitAny`** — keine `any`-Casts für neue Typen.
 - **TDD** (`superpowers:test-driven-development`), im Kit-Repo: `tests/apps/lingotuner/`. Ein Test führt alle 32 Beispielpaare durch `buildMessages` — kein Paar darf still fehlen.
 - **Tests:** vitest; Obsidian-Mock aus `obsidian-kit/testing` (Skill `obsidian-plugin-test-pattern`). `tsc --noEmit` läuft separat (vitest ≠ tsc).
-- **UI:** [`../../UI-STANDARD.md`](../../UI-STANDARD.md) ist verbindlich — **vor** jeder View-/Modal-/ Settings-Arbeit lesen, auch wenn `ui_adoption_check` grün meldet (der Check sieht die Typografie nicht). Alle Metazeilen tragen `--font-ui-small`/`--font-ui-smaller`, nur Theme-Variablen.
+- **UI:** [`../UI-STANDARD.md`](../UI-STANDARD.md) ist verbindlich — **vor** jeder View-/Modal-/ Settings-Arbeit lesen, auch wenn `ui_adoption_check` grün meldet (der Check sieht die Typografie nicht). Alle Metazeilen tragen `--font-ui-small`/`--font-ui-smaller`, nur Theme-Variablen.
 - **i18n:** nutzersichtbare Strings via `t()`, Texte in `src/apps/lingotuner/strings.ts` (Kit), EN kanonisch, DE vollständig (PROF-OBS-07, UI-STANDARD §10). Kein Fachbegriff ohne Auflösung. **Frontmatter-Keys und Logbuch-Struktur bleiben englisch** — sie persistieren im Nutzer-Vault, eine Migration erreicht fremde Vaults nie.
 - **Vendoring:** `src/vendor/**` und `styles.css` werden **nie von Hand** geändert — `tools/sync-kit.sh` schreibt aus einer festen Ref (CORE-META-22), danach `npm run styles`.
 - **Commits:** Conventional Commits, deutsche Beschreibung erlaubt. **Nur berührte Dateien stagen**, nie `git add -A`. Trailer bei substanziellem AI-Beitrag.
@@ -97,9 +97,9 @@ Deklaration nach `UI-STANDARD.md` §1a — von einem verbindlichen §8-Baustein 
 
 ## Memory
 
-**Cockpit:** `$VAULT/25_Coding/obsidian-plugins/lingotuner/` (Stand, Tasks, Entscheidungen, SSOT). **SDD-Artefakte (Spec/Plan) liegen dort unter `_SDD/`, nicht im Repo** (CORE-META-14) — das Repo behält die verdichtete Design-Essenz hier und im CHANGELOG. **Nie absolute Pfade außerhalb des Repos in Repo-Dateien** — Platzhalter (`$VAULT/…`) verwenden.
+**Cockpit:** `$VAULT/25_Coding/lingotuner/` (Stand, Tasks, Entscheidungen, SSOT). **SDD-Artefakte (Spec/Plan) liegen dort unter `_SDD/`, nicht im Repo** (CORE-META-14) — das Repo behält die verdichtete Design-Essenz hier und im CHANGELOG. **Nie absolute Pfade außerhalb des Repos in Repo-Dateien** — Platzhalter (`$VAULT/…`) verwenden.
 
-Dieses Repo liegt unter dem Koordinations-Dach `obsidian-plugins/` und ist ein **eigenständiges Git-Repo** (PROF-OBS-09). **Vor dem Lösen eines Problems:** [`../../AGENTS.md`](../../AGENTS.md) (Kit-first-Regel) und [`../../REGISTRY.md`](../../REGISTRY.md) prüfen.
+Dieses Repo liegt unter dem Koordinations-Dach `obsidian-plugins/` und ist ein **eigenständiges Git-Repo** (PROF-OBS-09). **Vor dem Lösen eines Problems:** [`../AGENTS.md`](../AGENTS.md) (Kit-first-Regel) und [`../REGISTRY.md`](../REGISTRY.md) prüfen.
 
 ## Abweichungen von der Leitkonvention
 

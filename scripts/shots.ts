@@ -26,12 +26,12 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { argv, cwd, exit } from "node:process";
 
-import { Cdp, attachTo, bereiteInstanzVor, clickReal, oeffneBereich, oeffnePluginEinstellungen, pollUntil, requireUntil, requireVisible, schliesseEinstellungen, setAppConfig, setPluginSetting } from "../../../tools/obsidian-cdp/cdp.js";
-import { mobilAus, mobilEin } from "../../../tools/obsidian-cdp/chat-layout.js";
-import { startLlmStub, type LlmStub } from "../../../tools/obsidian-cdp/llm-stub.js";
-import { messeErreichbarkeit } from "../../../tools/obsidian-cdp/pflichtpunkte.js";
-import { boxAround, boxOf, capture, setWindowSize, writeShot, type Rect } from "../../../tools/obsidian-cdp/shot.js";
-import { buildVault, stagingVaultDir } from "../../../tools/obsidian-cdp/vault.js";
+import { Cdp, attachTo, bereiteInstanzVor, clickReal, oeffneBereich, oeffnePluginEinstellungen, pollUntil, requireUntil, requireVisible, schliesseEinstellungen, setAppConfig, setPluginSetting } from "../../tools/obsidian-cdp/cdp.js";
+import { mobilAus, mobilEin } from "../../tools/obsidian-cdp/chat-layout.js";
+import { startLlmStub, type LlmStub } from "../../tools/obsidian-cdp/llm-stub.js";
+import { messeErreichbarkeit } from "../../tools/obsidian-cdp/pflichtpunkte.js";
+import { boxAround, boxOf, capture, setWindowSize, writeShot, type Rect } from "../../tools/obsidian-cdp/shot.js";
+import { buildVault, stagingVaultDir } from "../../tools/obsidian-cdp/vault.js";
 
 const PLUGIN_ID = "lingotuner";
 const VAULT_NAME = "lingotuner-shots";
