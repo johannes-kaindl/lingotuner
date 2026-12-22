@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.160.0, src/apps/lingotuner/obsidian/app.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.161.0, src/apps/lingotuner/obsidian/app.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // LingoTuner — der Ablauf (Welle 41, gehoben aus lingotuner@0.18.0 `src/main.ts`): Einstellungen, Verbindung, Panel, Befehle, Einstellungs-Tab und der EINE Ausführungspfad (`tune`) für Panel und Anbieter-API.
 // Unterschiede zum Träger, mit Grund: die Mitschrift der Auswahl ist der Kit-Baustein `watchSelection`; die Hilfe-Zeile trägt die Kit-Texte; der Name der Quellnotiz kommt aus code-kit `splitFileName`.
 import { splitFileName } from "../../../kit/rel-path";
@@ -221,8 +221,10 @@ export class LingotunerApp {
     this.plugin.addCommand({
       id: "tune-selection",
       name: t("cmd.tuneSelection"),
-      editorCheckCallback: (checking, editor) => {
-        if (editor.getSelection().trim() === "") return false;
+      // `checkCallback` statt `editorCheckCallback`: mit dem Fokus in der eigenen Seitenleiste gibt es keinen aktiven Editor, gemeint ist die zuletzt genutzte Notiz.
+      checkCallback: (checking) => {
+        const editor = mainMarkdownView(this.app)?.editor;
+        if (!editor || editor.getSelection().trim() === "") return false;
         if (!checking) { this.panelState.source = "selection"; this.captureAndOffer(); void this.activatePanel(); }
         return true;
       },
@@ -433,7 +435,9 @@ export class LingotunerApp {
     const started = Date.now();
     // Ein Tunen = eine Nutzer-Handlung = eine turnId (apiVersion 4); das Lab klammert damit Aufrufe.
     const turnId = crypto.randomUUID();
-    const r = await this.llm.complete({ messages }, {
+    // Die gesendeten Sampling-Werte fuer das Lab: die Verbindung ruft `buildMessages` synchron, nachdem sie sie in der Sitzung vermerkt hat, ein paralleler Lauf kommt nicht dazwischen.
+    let params: Record<string, unknown> | undefined;
+    const r = await this.llm.complete({ buildMessages: () => { params = this.llm.session.lastRequest()?.params; return messages; } }, {
       notices: p.quiet !== true,
       // Die Antwort kann in die Notiz zurückgehen (Notiz oder Markierung ersetzen, neue Notiz): kein Tausch von U+2011/U+202F, sonst ändern sich Zeichen des Nutzers still.
       normalizeChars: false,
@@ -487,6 +491,8 @@ export class LingotunerApp {
       ...(apiKey ? { secrets: [apiKey] } : {}),
       promptTemplate: String(sentMessages.find((m) => m.role === "system")?.content ?? ""),
       turnId,
+      // Ein Kurzbefehl bekommt keine Sampling-Werte: dann traegt die Aufzeichnung keine.
+      ...(params && !viaShortcut ? { params: { ...params } } : {}),
       ...(result.ok ? {} : { error: result.error.kind }),
     });
     // Ein Lab, das da ist, aber nicht antwortet wie erwartet (andere apiVersion), sah bisher aus

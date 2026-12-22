@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.160.0, src/apps/lingotuner/core/llm/errors.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.161.0, src/apps/lingotuner/core/llm/errors.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 import { chatErrorText } from "../../../../kit-obsidian/chat-error-text";
 import { resolveChatWindowStrings } from "../../../../kit-obsidian/chat-window-strings";
 import { classifyShortcutFailure as classifyKitShortcutFailure, type ShortcutFailure } from "../../../../kit/shortcut-failure";
