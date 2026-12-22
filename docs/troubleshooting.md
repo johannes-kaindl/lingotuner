@@ -15,8 +15,11 @@ Each entry starts with what you see — the wording is the plugin's own English 
 | Timed out — network unreachable. | The machine is not reachable from here. |
 | Answers, but is not an OpenAI-compatible endpoint. | Something answers, but it is not a chat-completions server. |
 | Access denied — API key missing or invalid. | The server wants an API key. Enter it on that row. |
+| Not reachable — the key is not sent unencrypted to this address | The row has an API key and its address is plain `http` to another device, for example a server in your home network. The key is not sent, so the row is skipped. |
 
 **Fix:** start the server and load a model, then press **Test connection** in the settings. Local servers usually need a port, for example `http://127.0.0.1:1234`.
+
+**Key over http to another device:** use an `https` address, or switch on **Allow unencrypted in the home network** below the row. The key then travels unencrypted and anyone on the network path can read it. If the LLM Endpoint Manager is installed, the endpoint and this permission are set there. An address on this device (`127.0.0.1`, `localhost`) needs no permission.
 
 ## Stream blocked (CORS)
 
