@@ -4,6 +4,11 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Fixed
+
+- "Tune selection" is also offered while the focus is in the side panel.
+- LLM Lab records include the sent sampling parameters.
+
 ## [0.21.2] — 2026-12-17
 
 ### Security
