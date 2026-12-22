@@ -4,6 +4,8 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+## [0.21.3] — 2026-12-22
+
 ### Fixed
 
 - "Tune selection" is also offered while the focus is in the side panel.
