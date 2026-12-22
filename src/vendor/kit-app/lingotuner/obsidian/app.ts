@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.159.2, src/apps/lingotuner/obsidian/app.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.160.0, src/apps/lingotuner/obsidian/app.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // LingoTuner — der Ablauf (Welle 41, gehoben aus lingotuner@0.18.0 `src/main.ts`): Einstellungen, Verbindung, Panel, Befehle, Einstellungs-Tab und der EINE Ausführungspfad (`tune`) für Panel und Anbieter-API.
 // Unterschiede zum Träger, mit Grund: die Mitschrift der Auswahl ist der Kit-Baustein `watchSelection`; die Hilfe-Zeile trägt die Kit-Texte; der Name der Quellnotiz kommt aus code-kit `splitFileName`.
 import { splitFileName } from "../../../kit/rel-path";
@@ -77,6 +77,8 @@ export class LingotunerApp {
   resolution: EndpointSourceResult | null = null;
   /** Was die Anmeldung am Obsidian-CLI ergab. */
   cli: CliRegistration | null = null;
+
+  private settingTab: LingoTunerSettingTab | null = null;
 
   constructor(private readonly plugin: Plugin) {}
 
@@ -248,7 +250,8 @@ export class LingotunerApp {
         },
       });
     }
-    this.plugin.addSettingTab(new LingoTunerSettingTab(this.app, this.plugin, this));
+    this.settingTab = new LingoTunerSettingTab(this.app, this.plugin, this);
+    this.plugin.addSettingTab(this.settingTab);
     this.cli = registerLingotunerCli(this.plugin, this);
   }
 
@@ -300,6 +303,17 @@ export class LingotunerApp {
   unload(): void {
     this.unsubscribeManager();
     /* Views raeumt Obsidian selbst ab */
+  }
+
+  /** data.json kam von außen (Sync): derselbe Prüfweg wie beim Start; abhängige Zustände und der Einstellungs-Tab ziehen nach. */
+  reloadSettings(data: Record<string, unknown>): void {
+    const { settings, dropped } = loadSettingsChecked(data);
+    if (dropped.length > 0) console.warn("LingoTuner: stored settings dropped", dropped);
+    Object.assign(this.settings, settings);
+    this.llm.invalidate();
+    void this.llm.resolve().then(() => { this.panel()?.refreshModelBar(); this.panel()?.reloadModels(); }).catch(() => undefined);
+    this.panel()?.refreshControls();
+    this.settingTab?.update();
   }
 
   async saveSettings(): Promise<void> { await this.plugin.saveData(this.settings); }
@@ -450,7 +464,8 @@ export class LingotunerApp {
       // „Probe gruen, Chat rot" — der Client hat Stream UND Anfrage ohne Stream versucht (Fallback
       // ueber requestUrl); scheitern beide, ist der Endpunkt entweder tot oder verweigert beides.
       const probe = await this.llm.models({ force: true });
-      result = { ...result, error: classifyNetworkFailure(probe.reachable) };
+      // Ohne CORS-Verdacht bleibt der Fehler samt Detail (etwa: Schlüssel nicht unverschlüsselt gesendet).
+      if (probe.reachable) result = { ...result, error: classifyNetworkFailure(true) };
       if (!probe.reachable) this.llm.invalidate();
     }
 

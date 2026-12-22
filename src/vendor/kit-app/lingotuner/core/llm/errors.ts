@@ -1,11 +1,11 @@
-// vendored from obsidian-kit@0.159.2, src/apps/lingotuner/core/llm/errors.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.160.0, src/apps/lingotuner/core/llm/errors.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 import { chatErrorText } from "../../../../kit-obsidian/chat-error-text";
 import { resolveChatWindowStrings } from "../../../../kit-obsidian/chat-window-strings";
 import { classifyShortcutFailure as classifyKitShortcutFailure, type ShortcutFailure } from "../../../../kit/shortcut-failure";
 
 export type TuneError =
   | { kind: "http"; status: number; detail: string }
-  | { kind: "network" }
+  | { kind: "network"; detail?: string }
   | { kind: "transport-missing"; text: string }
   | { kind: "cors-suspected" }
   | { kind: "thought-only" }
@@ -19,7 +19,7 @@ export type TuneError =
 export function tuneErrorText(e: TuneError, lang: "de" | "en", t: (key: string, ...args: string[]) => string): string {
   switch (e.kind) {
     case "http": return chatErrorText({ kind: "http", status: e.status, detail: e.detail }, resolveChatWindowStrings({ lang }));
-    case "network": return chatErrorText({ kind: "network" }, resolveChatWindowStrings({ lang }));
+    case "network": return chatErrorText({ kind: "network", ...(e.detail !== undefined ? { detail: e.detail } : {}) }, resolveChatWindowStrings({ lang }));
     case "timeout": return chatErrorText({ kind: "timeout", timeoutSeconds: e.seconds }, resolveChatWindowStrings({ lang }));
     case "aborted": return chatErrorText({ kind: "aborted" }, resolveChatWindowStrings({ lang }));
     case "transport-missing": return t("error.transportMissing", e.text);

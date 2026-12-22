@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.159.2, src/apps/lingotuner/obsidian/cli.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.160.0, src/apps/lingotuner/obsidian/cli.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 /** Die Befehle von LingoTuner am Obsidian-CLI (Vertrag: code-kit `cli-contract`, Anmeldung: obsidian-kit `cli-actions`). Jede Aktion übersetzt nur: Getunt wird
  *  über die Anbieter-API (`createLingoTunerApi`, derselbe Ablauf wie das Panel), gespeichert und gelöscht wird über dieselben Methoden wie aus Panel und
  *  Einstellungen. Die Texte sind Englisch und laufen nicht über die Sprachtexte des Plugins. Eine Antwort trägt nie Adresse oder Schlüssel eines Endpunkts und
@@ -39,7 +39,6 @@ export interface LingotunerCliHost {
   deletePreset(name: string): Promise<void>;
 }
 
-const count = cliCount;
 const dialText = (d: Dials): string => DIMENSIONS.map((k) => `${k} ${d[k]}`).join(", ");
 const quoted = (s: string): string => `"${visibleLine(s, 60, { ellipsis: true })}"`;
 
@@ -77,7 +76,7 @@ function listPresets(host: LingotunerCliHost, call: CliCall): CliOutcome {
   const cut = cliShown(all, PRESET_LIMIT.read(call.values));
   const items = cut.shown.map(presetRow);
   return {
-    summary: `${count(all.length - own, "built-in preset")} and ${count(own, "own preset")}.`,
+    summary: `${cliCount(all.length - own, "built-in preset")} and ${cliCount(own, "own preset")}.`,
     effect: "none",
     details: [
       ...items.map((i) => `${i.id} (${i.builtin ? "built-in" : "own"}, ${i.name}): ${dialText(i.dials)}`),
@@ -131,7 +130,7 @@ async function connectionTest(host: LingotunerCliHost): Promise<CliOutcome> {
     const skipped = reasonOf(r);
     return {
       summary: list.reachable
-        ? `The endpoint ${from} answers and lists ${count(list.models.length, "model")}; the next run would use ${model ?? "the model the server picks"}.`
+        ? `The endpoint ${from} answers and lists ${cliCount(list.models.length, "model")}; the next run would use ${model ?? "the model the server picks"}.`
         : `The endpoint ${from} does not answer.`,
       effect: "none",
       details: skipped === undefined ? [] : [`the endpoint chosen in LingoTuner was skipped, the automatic one is used: ${endpointErrorSentence(skipped)} (${skipped})`],
@@ -219,7 +218,7 @@ async function tune(host: LingotunerCliHost, call: CliCall): Promise<CliOutcome>
   const logbook = host.settings.logbookEnabled ? " The logbook is on, but a run at the command line adds no entry." : "";
   const cut = result.truncated ? " The answer was cut off at the token limit." : "";
   return {
-    summary: `Tuned ${from} with ${how}${model === undefined ? "" : `, model ${model}`}: ${count(result.text.length, "character")}; no note was changed.${cut}${logbook}`,
+    summary: `Tuned ${from} with ${how}${model === undefined ? "" : `, model ${model}`}: ${cliCount(result.text.length, "character")}; no note was changed.${cut}${logbook}`,
     effect: "none",
     details: result.text.split("\n"),
     data: {

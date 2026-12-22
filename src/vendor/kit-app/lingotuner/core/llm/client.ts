@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.159.2, src/apps/lingotuner/core/llm/client.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.160.0, src/apps/lingotuner/core/llm/client.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 import { DEFAULT_IDLE_TIMEOUT_MS, JIT_FIRST_CHUNK_TIMEOUT_MS, type ChatResult, type ChatTiming } from "../../../../kit-obsidian/chat-client";
 import type { NoEndpointResult } from "../../../../kit-obsidian/llm-connection";
 import type { ShortcutTransportConfig } from "../../../../kit/endpoint-source";
@@ -37,7 +37,7 @@ export function toTuneResult(r: ChatResult | NoEndpointResult, shortcut?: Pick<S
       const seconds = (r.timing.firstChunkAt === undefined ? firstChunkMs : DEFAULT_IDLE_TIMEOUT_MS) / 1000;
       return { ok: false, error: { kind: "timeout", seconds }, partial: r.partial, ...ttft };
     }
-    case "network": return { ok: false, error: { kind: "network" }, partial: r.partial, ...ttft };
+    case "network": return { ok: false, error: { kind: "network", ...(r.detail !== undefined && r.detail !== "" ? { detail: r.detail } : {}) }, partial: r.partial, ...ttft };
     // Abgeschnitten ohne Text (das Denken hat das Budget verbraucht) ist fuer lingotuner
     // dieselbe Lage wie zuvor: leerer Inhalt, mit oder ohne Gedanken — `finishReason` bleibt sichtbar.
     case "truncated": return emptyResult(r.partial, r.reasoning, "length", ttft);
