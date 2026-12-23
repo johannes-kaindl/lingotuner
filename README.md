@@ -147,6 +147,7 @@ $ obsidian lingotuner:tune input=probe-fail preset=clarity format=json
 | Override folder | Optional vault folder with `system.md` (used only while the system prompt field is empty) and `<dimension>_<level>.md` example pairs that replace shipped prompt text. Empty means shipped text. |
 | Saved presets | Your own dial combinations, saved from the panel. |
 | Logbook | Off by default. When on, every run is appended to a monthly note (time, model, dial values, note, original, result). |
+| History | Off by default (0 entries). When on, every finished run in the panel is saved as a `.json` file in the vault: note, dials, result and the original text. Discarding rounds or deleting the note does not delete these entries. |
 | Folder for new notes | Where **New note** puts the tuned text. Empty means the vault root. |
 | Status bar | On by default. While the panel is closed, shows that a run is going or a result is waiting. |
 

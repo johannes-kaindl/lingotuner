@@ -147,6 +147,7 @@ $ obsidian lingotuner:tune input=probe-fail preset=clarity format=json
 | Override-Ordner | Optionaler Vault-Ordner mit `system.md` (gilt nur, solange das Feld „Systemprompt“ leer ist) und Beispielpaaren `<dimension>_<stufe>.md`, die ausgelieferten Prompt-Text ersetzen. Leer heißt Auslieferungsstand. |
 | Gespeicherte Presets | Eigene Reglerstellungen, aus dem Panel gesichert. |
 | Logbuch | Standardmäßig aus. Eingeschaltet hängt es jeden Lauf an eine Monatsnotiz an (Zeit, Modell, Reglerwerte, Anmerkung, Original, Ergebnis). |
+| Verlauf | Standardmäßig aus (0 Einträge). Eingeschaltet legt er jeden gelungenen Lauf des Panels als `.json`-Datei im Vault ab: Anmerkung, Regler, Ergebnis und Ausgangstext. Verworfene Runden oder eine gelöschte Notiz löschen diese Einträge nicht. |
 | Ordner für neue Notizen | Wohin **Neue Notiz** den getunten Text legt. Leer heißt Vault-Wurzel. |
 | Statusleiste | Standardmäßig an. Zeigt bei geschlossenem Panel, dass ein Lauf läuft oder ein Ergebnis wartet. |
 
