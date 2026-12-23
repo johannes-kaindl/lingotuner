@@ -1,3 +1,9 @@
+---
+plugin: lingotuner
+bereich: tutorial
+summary: "This walk-through takes you from a fresh install to a text rewritten in a different communication style."
+---
+
 # Getting started
 
 This walk-through takes you from a fresh install to a text rewritten in a different communication style. It needs about ten minutes and a local model server.

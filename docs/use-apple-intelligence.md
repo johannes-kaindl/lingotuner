@@ -1,3 +1,9 @@
+---
+plugin: lingotuner
+bereich: how-to
+summary: "LingoTuner can send a request to Apple's on-device model instead of a server."
+---
+
 # Use the Apple Intelligence endpoint
 
 LingoTuner can send a request to Apple's on-device model instead of a server. The request runs through an Apple Shortcut, so nothing leaves your device and no server has to run. This page shows how to choose that endpoint and what to expect from it.

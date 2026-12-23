@@ -1,3 +1,9 @@
+---
+plugin: lingotuner
+bereich: internal
+summary: "Regeln dazu, was LingoTuner aus obsidian-kit übernimmt."
+---
+
 # Kit-first-Befund und Spec-Abweichungen
 
 Ausgelagert aus der `AGENTS.md` (CORE-AGENT-15). Auslöser: ein Baustein wird neu gebaut, ersetzt oder vendored, oder jemand fragt, woher eine Übernahme stammt. Stand der Tabelle: Sondierung 2026-09-07, Pins seitdem nachgezogen.

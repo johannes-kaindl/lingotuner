@@ -1,3 +1,9 @@
+---
+plugin: lingotuner
+bereich: internal
+summary: "Erfüllt CORE-TEST-02 (b): die Prüfpunkte laufen gegen ein laufendes Obsidian über CDP, nicht von Hand."
+---
+
 # GUI-Smoke — LingoTuner gegen ein laufendes Obsidian
 
 Erfüllt CORE-TEST-02 (b): die Prüfpunkte laufen gegen ein **laufendes** Obsidian über CDP,

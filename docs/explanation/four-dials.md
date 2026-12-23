@@ -1,3 +1,9 @@
+---
+plugin: lingotuner
+bereich: explanation
+summary: "Neurodivergent writing (for example by autistic people or people with ADHD) often carries a high density of information, means words literally and states the point without ritual politeness."
+---
+
 # Why four dials
 
 Neurodivergent writing (for example by autistic people or people with ADHD) often carries a high density of information, means words literally and states the point without ritual politeness. Neurotypical writing often adds social buffers, leaves context implicit and puts part of the message between the lines. These are tendencies, not rules about any one person.
