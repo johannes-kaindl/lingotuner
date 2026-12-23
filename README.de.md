@@ -26,7 +26,7 @@ Neurodivergente und neurotypische Kommunikationsstile unterscheiden sich entlang
 
 ## Voraussetzungen
 
-- **Obsidian 1.15.1+** (Desktop oder Mobil).
+- **Obsidian 1.16.2+** (Desktop oder Mobil).
 - **Ein OpenAI-kompatibler lokaler Server** mit geladenem Chat-Modell — [LM Studio](https://lmstudio.ai), [Ollama](https://ollama.com) oder MLX. Neu bei lokalen LLMs? Die **[Anleitung für lokale LLMs](https://jkaindl.de/uplink/llm-setup/)** führt durch Server, Modell und Mobilzugriff.
 - **CORS, falls der Verbindungstest grün ist und der Stream trotzdem blockiert.** Das Ergebnis wird per XHR aus dem Ursprung `app://obsidian.md` gestreamt, und ein Server, der eine einfache Anfrage beantwortet, kann genau das ablehnen. In LM Studio CORS in den Server-Einstellungen einschalten (`lms server start --bind 0.0.0.0 --cors` setzt beides zusammen — ein fehlendes Flag wird auf den Default zurückgesetzt); für Ollama `OLLAMA_ORIGINS=app://obsidian.md` setzen. Lehnt der Server den Stream ab, wiederholt das Plugin die Anfrage einmal ohne Stream, das Ergebnis kommt dann auf einmal statt Token für Token. Erst wenn auch das scheitert, benennt es den Fall, statt einen allgemeinen Netzwerkfehler zu melden.
 - **Ein mittelgroßes Modell, wenn das Ergebnis zählen soll.** Das Umschreiben muss jede Information halten und dabei den Stil ändern; gemessen gegen ein lokales LM Studio erfand ein 35B-Mixture-of-Experts-Modell über alle 16 Reglerstufen in beiden Sprachen keine Information, wechselte nie die Sprache und gab den Text nie unverändert zurück. Zwei Stufen (`context:-2`, `social:2`) trafen den Ton, aber nicht die Konkretheit des erwarteten Textes. Ein sehr kleines Modell kürzt eher, als dass es umformuliert.
@@ -79,7 +79,7 @@ Das Panel darf während eines Laufs zugehen: der Lauf läuft weiter, die Statusl
 
 ## Kommandozeile
 
-Das Plugin ergänzt Befehle an Obsidians Kommandozeile (sie muss in Obsidians allgemeinen Einstellungen eingeschaltet sein; es gibt sie seit Obsidian 1.12.2, und dieses Plugin braucht ohnehin 1.15.1). Aufruf `obsidian <befehl>`, gegen die laufende Desktop-App; die Antworten sind englisch. Ein Plugin-Befehl in einem Vault, der nicht der Standard-Vault ist, braucht `vault=<Name>` **vor** dem Befehl, sonst kommt `Error: Command … not found`. Der Exit-Code der Kommandozeile ist auch bei Fehlern 0: Ein Fehler ist eine Zeile `Error: …` auf der Standardausgabe, mit `format=json` (für Skripte) ist es `"ok": false`.
+Das Plugin ergänzt Befehle an Obsidians Kommandozeile (sie muss in Obsidians allgemeinen Einstellungen eingeschaltet sein; es gibt sie seit Obsidian 1.12.2, und dieses Plugin braucht ohnehin 1.16.2). Aufruf `obsidian <befehl>`, gegen die laufende Desktop-App; die Antworten sind englisch. Ein Plugin-Befehl in einem Vault, der nicht der Standard-Vault ist, braucht `vault=<Name>` **vor** dem Befehl, sonst kommt `Error: Command … not found`. Der Exit-Code der Kommandozeile ist auch bei Fehlern 0: Ein Fehler ist eine Zeile `Error: …` auf der Standardausgabe, mit `format=json` (für Skripte) ist es `"ok": false`.
 
 | Befehl | Parameter | Wirkung |
 |---|---|---|

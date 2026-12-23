@@ -4,6 +4,14 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Changed
+
+- Requires Obsidian 1.16.2 or later.
+
+### Fixed
+
+- Docs: "nothing leaves your machine" now applies to local servers only; a hosted provider or Claude receives your text.
+
 ## [0.21.3] — 2026-12-22
 
 ### Fixed

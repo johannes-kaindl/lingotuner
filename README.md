@@ -26,7 +26,7 @@ Neurodivergent and neurotypical communication styles differ along a few well-des
 
 ## Requirements
 
-- **Obsidian 1.15.1+** (desktop or mobile).
+- **Obsidian 1.16.2+** (desktop or mobile).
 - **An OpenAI-compatible local server** with a chat model loaded — [LM Studio](https://lmstudio.ai), [Ollama](https://ollama.com) or MLX. New to local LLMs? The **[local LLM setup guide](https://jkaindl.de/uplink/llm-setup/)** walks you through server, model and mobile access end to end.
 - **CORS, if the connection test is green but the stream is blocked.** The result is streamed over XHR from the origin `app://obsidian.md`, and a server that answers a plain request may still refuse that. In LM Studio enable CORS in the server settings (`lms server start --bind 0.0.0.0 --cors` sets both at once — a missing flag is reset to its default); for Ollama set `OLLAMA_ORIGINS=app://obsidian.md`. If the server refuses the stream, the plugin retries once without streaming, so the answer still arrives — all at once instead of token by token. Only when that fails too does it name the case instead of reporting a generic network error.
 - **A mid-size model, if you care about the result.** The rewrite has to keep every piece of information while changing the style; measured against a local LM Studio, a 35B mixture-of-experts model invented no information, never switched language and never returned the text unchanged, across all 16 dial steps in both languages. Two of those steps (`context:-2`, `social:2`) hit the intended tone but not the concreteness of the reference text. A very small model tends to shorten instead of rephrase.
@@ -79,7 +79,7 @@ You can close the panel while a run is going: it keeps running, the status bar s
 
 ## Command line
 
-The plugin adds commands to Obsidian's command line interface (it has to be switched on in Obsidian's general settings; the interface exists since Obsidian 1.12.2, and this plugin needs 1.15.1 anyway). They run as `obsidian <command>`, work against the running desktop app and answer in English. A plugin command in a vault that is not the default vault needs `vault=<name>` **in front of** the command, else the answer is `Error: Command … not found`. The exit code of the command line is 0 for errors too: an error is a line `Error: …` on standard output, and with `format=json` (for scripts) it is `"ok": false`.
+The plugin adds commands to Obsidian's command line interface (it has to be switched on in Obsidian's general settings; the interface exists since Obsidian 1.12.2, and this plugin needs 1.16.2 anyway). They run as `obsidian <command>`, work against the running desktop app and answer in English. A plugin command in a vault that is not the default vault needs `vault=<name>` **in front of** the command, else the answer is `Error: Command … not found`. The exit code of the command line is 0 for errors too: an error is a line `Error: …` on standard output, and with `format=json` (for scripts) it is `"ok": false`.
 
 | Command | Parameters | What it does |
 |---|---|---|
