@@ -1,3 +1,9 @@
+---
+plugin: lingotuner
+bereich: internal
+summary: "Gemessene Fallstricke beim Entwickeln von LingoTuner."
+---
+
 # Gotchas (ausgelagert)
 
 Ausgelagert aus der `AGENTS.md` (CORE-AGENT-15). Jeder Abschnitt nennt seinen Auslöser; die `AGENTS.md` trägt je eine Zeigerzeile.

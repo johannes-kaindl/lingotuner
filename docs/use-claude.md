@@ -1,3 +1,9 @@
+---
+plugin: lingotuner
+bereich: how-to
+summary: "LingoTuner can send a request to Claude through the Anthropic API."
+---
+
 # Use Claude (Anthropic API)
 
 LingoTuner can send a request to Claude through the Anthropic API. The endpoint and your API key live in the LLM Endpoint Manager; LingoTuner only picks it. This page shows how to choose the endpoint and what to expect.

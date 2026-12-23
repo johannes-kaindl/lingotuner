@@ -1,3 +1,9 @@
+---
+plugin: lingotuner
+bereich: internal
+summary: "Lab-Protokoll der Läufe von scripts/tune-lab.ts gegen LM Studio."
+---
+
 # Lab-Protokoll: `scripts/tune-lab.ts` gegen LM Studio
 
 ## Lauf 2026-09-07, ~18:30–18:34 Uhr
