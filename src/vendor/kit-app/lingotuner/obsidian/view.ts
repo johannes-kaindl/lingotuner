@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.161.0, src/apps/lingotuner/obsidian/view.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.164.6, src/apps/lingotuner/obsidian/view.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Das Panel. Seit Welle 37 eine duenne Ansicht ueber dem Kit-Rahmen der Auftrags-Fenster (`buildPromptPanel`, obsidian-kit, UI-STANDARD § 8): der Rahmen zeichnet
 // die acht Stationen (Ziel und Neu, Modellzeile, Auftrag, Lauf, Ergebnis, Runden, Uebernehmen, Schliessen), der Halter (`createPromptPanelHost`, in `main.ts`
 // gebaut) haelt Lauf, Sitzung und die halb getippte Anmerkung ueber das Schliessen hinaus. Hier steht nur, was lingotuner ist: die Regler und die Quelle in
@@ -12,7 +12,7 @@
 // (der Rahmen zeigt den Strom als Text, Markdown erst in der Vorschau).
 import { Component, ItemView, type WorkspaceLeaf } from "obsidian";
 import type { Dimension, Level } from "../core/dials";
-import type { Round, TuneSession } from "../core/session";
+import { handoffMessages, handoffPaths, type Round, type TuneSession } from "../core/session";
 import type { SourceKind } from "../core/source";
 import type { HostRunCall, HostRunResult } from "../../../kit/panel-host";
 import type { Target } from "../../../kit/panel-session";
@@ -22,12 +22,17 @@ import { createCopyButton } from "../../../kit-obsidian/copy-button";
 import { promptText } from "../../../kit-obsidian/prompt-text";
 import { renderMarkdownGuarded } from "../../../kit-obsidian/dom-guard";
 import type { LlmConnection } from "../../../kit-obsidian/llm-connection";
+import { buildKodaHandoffButton } from "../../../kit-obsidian/koda-handoff";
+import { formatHandoffTranscript } from "../../../kit/koda-handoff-source";
 import type { AcceptEnv } from "../../../kit-obsidian/panel-accept";
 import { buildPromptPanel, type PromptPanel, type PromptPanelSlots, type PromptPanelWay, type PromptPanelWayState } from "../../../kit-obsidian/prompt-panel";
 import type { PromptPanelHost } from "../../../kit-obsidian/prompt-panel-host";
 import type { PromptPanelStrings } from "../../../kit-obsidian/prompt-panel-strings";
 import type { ThinkingControlOptions } from "../../../kit-obsidian/thinking-control";
 import { renderControls, type ControlsModel } from "./controls";
+import type { ChangeReviewHookOptions } from "../../../kit-obsidian/change-review";
+import { changeReviewStep } from "../../../kit-obsidian/change-review";
+import type { PromptHistoryStep } from "../../../kit-obsidian/prompt-history-types";
 
 export const VIEW_TYPE_LINGOTUNER = "lingotuner-panel";
 /** Icon des Panels (Ribbon und Tab). Eigener Name: `sliders-horizontal` tragen schon settings-assistant und koda-agent. */
@@ -44,6 +49,10 @@ export interface ViewDeps {
   openSettings(): void;
   pluginId: string;
   accept: Omit<AcceptEnv, "settings" | "choose">;
+  /** Der Auftrags-Verlauf (Kit `prompt-history`). */
+  history?: PromptHistoryStep;
+  /** „Änderungen prüfen“ vor dem Überschreiben (Kit `change-review`). */
+  changeReview: ChangeReviewHookOptions;
   ways(s: TuneSession): PromptPanelWay<TuneSession>[];
   controls(): ControlsModel;
   onSource(k: SourceKind): void;
@@ -108,7 +117,9 @@ export class LingoTunerView extends ItemView {
         openSettings: () => { this.deps.openSettings(); },
         pluginId: this.deps.pluginId,
         accept: this.deps.accept,
+        ...(this.deps.changeReview !== undefined ? { changeReview: changeReviewStep(this.deps.changeReview) } : {}),
         strings: panelStrings(),
+        ...(this.deps.history === undefined ? {} : { history: this.deps.history }),
       },
       this.slots(),
     );
@@ -133,6 +144,8 @@ export class LingoTunerView extends ItemView {
   ways(): PromptPanelWayState[] { return this.panel?.ways() ?? []; }
   /** Drückt den Knopf des Wegs `id` (Befehl, Hotkey); `false`: nichts geschah. */
   accept(id: string): Promise<boolean> { return this.panel?.accept(id) ?? Promise.resolve(false); }
+  /** Öffnet „Vergangene Aufträge“; `false`, wenn der Verlauf aus ist oder nichts gezeichnet ist. */
+  openHistory(): boolean { return this.panel?.openHistory() ?? false; }
   /** Quelle, Mitschrift oder Regler haben sich geaendert: Station 3 neu zeichnen (Rahmen `refreshControls`, seit obsidian-kit 0.112.0; im Lauf nicht, bei einem Textfeld mit Fokus aufgeschoben). */
   refreshControls(): void { this.panel?.refreshControls(); }
 
@@ -169,6 +182,12 @@ export class LingoTunerView extends ItemView {
         const b = host.createEl("button", { cls: "lt-retune", text: t("run.retune"), attr: { type: "button" } });
         b.disabled = ctx.busy();
         b.addEventListener("click", () => { ctx.run(d.host.live().draft.trim(), d.runFromSource); });
+        // Der Rahmen zeichnet die Hinweise bei jeder Änderung der Sitzung neu, damit folgt auch der Knopf.
+        buildKodaHandoffButton(host, {
+          app: this.app, lang: getLang() === "de" ? "de" : "en", from: "LingoTuner",
+          text: () => formatHandoffTranscript(handoffMessages(ctx.session().rounds), { user: t("handoff.you"), assistant: t("handoff.assistant") }),
+          paths: () => handoffPaths(ctx.session().rounds),
+        });
       },
       renderPreview: async (host, round, _text, ctx) => {
         this.disposeMd();

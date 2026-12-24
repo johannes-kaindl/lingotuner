@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.161.0, src/apps/lingotuner/obsidian/settings-tab.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.164.6, src/apps/lingotuner/obsidian/settings-tab.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 import { errorMessage } from "../../../kit/error-message";
 import { App, Notice, Plugin, PluginSettingTab, Setting, type SettingDefinitionItem } from "obsidian";
 import { getLang, t } from "../../../kit/i18n";
@@ -18,6 +18,9 @@ import type { LingoTunerSettings, UserPreset } from "../core/settings";
 import { DIMENSIONS, levelKey, normalizeDials, userPresetId, type Dials, type Level } from "../core/dials";
 import type { LlmConnection } from "../../../kit-obsidian/llm-connection";
 import type { LingoPanelHost } from "./view";
+import { changeReviewSettingDefinition } from "../../../kit-obsidian/change-review";
+import { promptHistorySettingDefinitions } from "../../../kit-obsidian/prompt-history";
+import { DEFAULT_HISTORY_FOLDER } from "./history";
 
 /** GitHub-Repo-Name der Hilfe-Zeile. */
 export const LINGOTUNER_REPO = "lingotuner";
@@ -30,6 +33,8 @@ export interface LingoTunerSettingsHost {
   setUserPresets(list: UserPreset[]): Promise<void>;
   host: LingoPanelHost;
   llm: LlmConnection;
+  /** Der Verlauf-Knopf offener Ansichten folgt der Aufbewahrung. */
+  refreshHistory(): void;
   /** Letzte Auflösung der Verbindung, `null` vor der ersten. */
   resolution: EndpointSourceResult | null;
 }
@@ -55,6 +60,12 @@ export class LingoTunerSettingTab extends PluginSettingTab {
         name: t("set.groupStyle"),
         desc: t("set.areaStyleDesc"),
         items: [
+          changeReviewSettingDefinition({
+            value: () => this.owner.settings.changeReview,
+            inNoteAvailable: true,
+            strings: { lang: getLang() === "de" ? "de" : "en" },
+            onChange: async (mode) => { this.owner.settings.changeReview = mode; await this.owner.saveSettings(); },
+          }),
           // Kit-Baustein Systemprompt-Einstellung (UI-STANDARD § 8): gespeichert wird normalisiert, `""` heisst ausgeliefert; Vorrang vor system.md (`withSystemSetting`).
           systemPromptSettingDefinition({
             value: this.owner.settings.systemPrompt,
@@ -82,6 +93,20 @@ export class LingoTunerSettingTab extends PluginSettingTab {
           rawSettingItem({ name: t("set.logbook"), desc: t("set.logbookDesc"), control: { type: "toggle", key: "logbookEnabled" } }),
           rawSettingItem({ name: t("set.logbookFolder"), desc: t("set.logbookFolderDesc"), control: { type: "folder", key: "logbookFolder" } }),
           rawSettingItem({ name: t("set.newNoteFolder"), desc: t("set.newNoteFolderDesc"), control: { type: "folder", key: "newNoteFolder" } }),
+          ...this.withHistoryDesc(promptHistorySettingDefinitions({
+            app: this.app,
+            lang: getLang() === "de" ? "de" : "en",
+            folder: () => this.owner.settings.historyFolder,
+            keep: () => this.owner.settings.historyKeep,
+            defaultFolder: DEFAULT_HISTORY_FOLDER,
+            configDir: this.app.vault.configDir,
+            onChange: async (key, value) => {
+              if (key === "folder") this.owner.settings.historyFolder = String(value);
+              else this.owner.settings.historyKeep = Number(value);
+              this.owner.refreshHistory();
+              await this.owner.saveSettings();
+            },
+          })),
         ],
       },
       {
@@ -179,6 +204,11 @@ export class LingoTunerSettingTab extends PluginSettingTab {
       if (src.transport === "shortcuts" && hintEl.isConnected) new Setting(hintEl).setDesc(t("src.appleHint"));
     }).catch(() => undefined);
     return unsubscribe;
+  }
+
+  /** Der Verlauf speichert auch den Text der Quelle; der Kit-Satz nennt nur Aufträge und Ergebnisse. */
+  private withHistoryDesc<T extends { desc?: unknown }>([folder, ...rest]: T[]): T[] {
+    return folder ? [{ ...folder, desc: t("set.historyFolderDesc", DEFAULT_HISTORY_FOLDER) }, ...rest] : rest;
   }
 
   private renderOverrideWrite(setting: Setting): void {

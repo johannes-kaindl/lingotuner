@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.161.0, src/apps/lingotuner/obsidian/cli.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.164.6, src/apps/lingotuner/obsidian/cli.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 /** Die Befehle von LingoTuner am Obsidian-CLI (Vertrag: code-kit `cli-contract`, Anmeldung: obsidian-kit `cli-actions`). Jede Aktion übersetzt nur: Getunt wird
  *  über die Anbieter-API (`createLingoTunerApi`, derselbe Ablauf wie das Panel), gespeichert und gelöscht wird über dieselben Methoden wie aus Panel und
  *  Einstellungen. Die Texte sind Englisch und laufen nicht über die Sprachtexte des Plugins. Eine Antwort trägt nie Adresse oder Schlüssel eines Endpunkts und
@@ -8,7 +8,7 @@ import type { Plugin } from "obsidian";
 import { cliTargetNote, registerCliActions, type CliAction, type CliCall, type CliRegistration } from "../../../kit-obsidian/cli-actions";
 import { realClock } from "../../../kit-obsidian/clock";
 import type { LlmConnection } from "../../../kit-obsidian/llm-connection";
-import { endpointErrorSentence, type ApiErrorCode, type EndpointSourceResult } from "../../../kit/endpoint-source";
+import { endpointErrorSentence, type EndpointSourceResult, type SourceReason } from "../../../kit/endpoint-source";
 import { CliActionError, cliCount, cliLimit, cliNumberParam, cliSealed, cliShown, cliTextParam, cliWithDeadline, cliStateText, type CliOutcome, type CliParamSpec } from "../../../kit/cli-contract";
 import { visibleLine } from "../../../kit/visible-line";
 import { findPreset, type LingoTunerApi } from "../core/api";
@@ -89,7 +89,7 @@ function listPresets(host: LingotunerCliHost, call: CliCall): CliOutcome {
 // ── Endpunkt ───────────────────────────────────────────────────────────────────────────────────────
 
 /** Der Grund des Managers, wenn das Kit ihn kennt. Der Manager ist ein fremdes Plugin: ein anderes Wort von dort wird nicht wiederholt. */
-const reasonOf = (r: EndpointSourceResult): ApiErrorCode | undefined =>
+const reasonOf = (r: EndpointSourceResult): SourceReason | undefined =>
   endpointErrorSentence(r.reason) === undefined ? undefined : r.reason;
 
 /** Warum die Auflösung kein Ziel ergab, in eigenen Worten: ohne Adresse und ohne Schlüssel. */

@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.161.0, src/apps/lingotuner/core/settings.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.164.6, src/apps/lingotuner/core/settings.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 import { mergeSettings } from "../../../kit/settings";
 import type { EndpointConfig } from "../../../kit/endpoint_config";
 import { loadLlmSettings } from "../../../kit/llm-settings";
@@ -28,6 +28,11 @@ export interface LingoTunerSettings {
   request: RequestSettings;
   /** Eintrag in der Statusleiste, solange ein Lauf ohne offenes Panel laeuft oder sein Ergebnis wartet (Kit `status-bar-item`, Standard an). */
   showStatusBar: boolean;
+  /** Wie ein Vorschlag geprüft wird, bevor er etwas überschreibt (Kit `change-review`). */
+  changeReview: "before-write" | "in-note";
+  /** Auftrags-Verlauf (Kit `prompt-history`): Ordner im Vault (leer = Vorgabe) und Anzahl; 0 = aus, dann wird nichts geschrieben und nichts gelöscht. */
+  historyFolder: string;
+  historyKeep: number;
 }
 
 export const DEFAULT_SETTINGS: LingoTunerSettings = {
@@ -42,6 +47,9 @@ export const DEFAULT_SETTINGS: LingoTunerSettings = {
   choice: {},
   request: DEFAULT_REQUEST_SETTINGS,
   showStatusBar: true,
+  changeReview: "before-write",
+  historyFolder: "",
+  historyKeep: 0,
 };
 
 function presetName(raw: unknown): string {
@@ -63,7 +71,8 @@ function sanitizePresets(raw: unknown): UserPreset[] {
 /** Endpunkt-Zeilen, Wahl und Anfrage-Block liest der Kit-Baustein `llm-settings`; was er verwirft, steht in `dropped` und wird in `main.ts` gemeldet.
  *  `suppressThinking` ist Legacy (wandert nach `request.thinking.transform`), `timeoutSec` entfällt seit dem Verbindungs-Tausch (die Fristen der Verbindung
  *  sind statisch), das globale Modell `model` geht einmal in die Zeilen ohne Modell (Welle 17). Alle drei Altschlüssel fallen aus dem Ergebnis, sonst
- *  persistierte `saveData()` sie weiter und die Modell-Migration füllte eine absichtlich geleerte Zeile beim nächsten Start wieder. */
+ *  persistierte `saveData()` sie weiter und die Modell-Migration füllte eine absichtlich geleerte Zeile beim nächsten Start wieder.
+ *  Nicht `validateSettings` (code-kit): dessen geschlossene Welt kennt weder die Altschlüssel noch die Meldung der verworfenen Endpunkt-Werte (`dropped`). */
 export function loadSettingsChecked(raw: unknown): { settings: LingoTunerSettings; dropped: string[] } {
   const merged = mergeSettings(DEFAULT_SETTINGS, raw) as LingoTunerSettings & { suppressThinking?: unknown; timeoutSec?: unknown; model?: unknown };
   const { suppressThinking: _legacySuppress, timeoutSec: _legacyTimeout, model: _legacyModel, ...clean } = merged;
@@ -75,6 +84,10 @@ export function loadSettingsChecked(raw: unknown): { settings: LingoTunerSetting
       lastDials: normalizeDials(merged.lastDials),
       userPresets: sanitizePresets(merged.userPresets),
       showStatusBar: merged.showStatusBar !== false,
+      changeReview: merged.changeReview === "in-note" ? "in-note" : "before-write",
+      // Alles außer einer ganzen Zahl von 0 bis 500 ist 0: ein kaputter Wert löscht nie einen Eintrag.
+      historyFolder: typeof merged.historyFolder === "string" ? merged.historyFolder : "",
+      historyKeep: Number.isInteger(merged.historyKeep) && merged.historyKeep >= 0 && merged.historyKeep <= 500 ? merged.historyKeep : 0,
     },
     dropped,
   };
