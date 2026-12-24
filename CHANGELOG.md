@@ -4,6 +4,15 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Added
+
+- "Continue in Koda" button to take the current tuning rounds over to Koda Agent (nothing is sent automatically).
+- Request history (off by default): finished runs can be saved in your vault and brought back with **History** or the command **Open history**.
+
+### Changed
+
+- **Replace selection** and **Replace note** first open a **Review changes** dialog where you accept, reject or comment on each change.
+
 ### Fixed
 
 - Docs: README and Getting started describe **Review changes**, the request history and **Continue in Koda**, and name a snapshot only for the writes that replace text.
