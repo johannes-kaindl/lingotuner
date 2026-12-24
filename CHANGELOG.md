@@ -4,6 +4,10 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Fixed
+
+- Docs: README and Getting started describe **Review changes**, the request history and **Continue in Koda**, and name a snapshot only for the writes that replace text.
+
 ## [0.21.5] — 2026-12-23
 
 ### Fixed

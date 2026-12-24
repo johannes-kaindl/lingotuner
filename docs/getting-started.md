@@ -48,12 +48,13 @@ Under the preview, the panel offers the ways that fit your source:
 - **New note** creates a note in the vault root, or in the folder you set under **Folder for new notes**, and opens it in a new tab.
 - The copy button on the preview puts the text on the clipboard.
 
-Before replacing, LingoTuner stores a snapshot of the whole note in the plugin's folder, and Cmd+Z (Ctrl+Z) in the note undoes the change.
+**Replace selection** and **Replace note** first open **Review changes**: accept, reject or comment on each change, then apply. (You can switch to marks in the note under **Review changes** in the settings.) When it writes, LingoTuner first stores a snapshot of the whole note in the plugin's folder, and Cmd+Z (Ctrl+Z) in the note undoes the change. **New note** and copying overwrite nothing, so there is no review and no snapshot.
 
-Not quite right? Write a note and press **Tune** again: it tunes the result you are looking at. **Tune again from source** starts over from the original text. Every finished run is kept under **Rounds**.
+Not quite right? Write a note and press **Tune** again: it tunes the result you are looking at. **Tune again from source** starts over from the original text. Every finished run is kept under **Rounds**. If the Koda plugin is installed and can take over a conversation, **Continue in Koda** carries your text and the rounds into a chat there.
 
 ## Where to go next
 
 - Save a dial combination you like with **Save as preset**.
+- Want to find past requests again? Set **Entries to keep** above 0 in the settings, then use the **History** button or the command **Open history**.
 - Explore the other settings in the [README](https://github.com/johannes-kaindl/lingotuner/blob/main/README.md#configuration).
 - Something went wrong? [Troubleshooting](troubleshooting.md).
