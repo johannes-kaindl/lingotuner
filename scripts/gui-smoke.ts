@@ -171,6 +171,10 @@ const PUNKTE = [
   "G1 Altwert wandert in die Zeile, kein globales Modell in den Einstellungen",
   "G2 Panel-Modellwahl schreibt in die aktive Zeile, „Server waehlt“ leert sie",
   "LS1 Linkschutz: rohes HTML mit on*, ping, formaction, form, commandfor, popovertarget und label-for als Modellantwort wird weder im laufenden Strom noch in der Vorschau zu Elementen mit diesen Markern, sein Text bleibt lesbar; Gegenprobe: dasselbe HTML per innerHTML behaelt alle Marker",
+  "KH1 ohne Koda kein Knopf In Koda weiterreden",
+  "KH2 mit Fake-Koda nach der ersten Runde sichtbar",
+  "KH3 Klick uebergibt das Gespraech an Koda, gesendet wird nichts",
+  "KH4 nach Verwerfen verschwindet der Knopf",
 ] as const;
 
 const bilanz = createBilanz({ punkte: PUNKTE });
@@ -1933,6 +1937,102 @@ async function pruefeGemma(cdp: Cdp): Promise<void> {
   }
 }
 
+/* --------------------------- „In Koda weiterreden“ (Kit `koda-handoff`): Fake-Koda im Renderer */
+/** Fake-Koda nach dem Vertrag `pure/koda-handoff-source` (apiVersion 1): `openChat` merkt sich nur den Aufruf, gesendet wird nichts. Ein vorgefundener Slot wird gesichert. */
+const KODA_SICHERN = `const p = app.plugins.plugins; if (!("__kodaVorher" in window)) window.__kodaVorher = p["koda-agent"] ?? null;`;
+const KODA_FAKE_EIN = `${KODA_SICHERN}
+  window.__kodaAufrufe = [];
+  p["koda-agent"] = { __fakeKoda: true, manifest: { id: "koda-agent", name: "koda-agent", version: "0.0.0-fake" },
+    api: { apiVersion: 1, openChat: async (i) => { window.__kodaAufrufe.push(JSON.parse(JSON.stringify(i))); return { ok: true }; } } };
+  return { ok: true };`;
+const KODA_WEG = `${KODA_SICHERN} delete p["koda-agent"]; return { ok: true };`;
+const KODA_ZURUECK = `if ("__kodaVorher" in window) { const p = app.plugins.plugins; if (window.__kodaVorher === null) delete p["koda-agent"]; else p["koda-agent"] = window.__kodaVorher; delete window.__kodaVorher; } delete window.__kodaAufrufe; return { ok: true };`;
+const KODA_KNOPF = `(() => { const alle = [...document.querySelectorAll(".okit-koda-handoff")]; return { da: alle.length, sichtbar: alle.filter((b) => b.getBoundingClientRect().width > 0).length }; })()`;
+interface KodaKnopf { da: number; sichtbar: number }
+interface KodaAufruf { from: string; text: string; paths?: string[] }
+const KODA_KLICK = `[...document.querySelectorAll(".okit-koda-handoff")].find((b) => b.getBoundingClientRect().width > 0)?.click(); await new Promise((r) => setTimeout(r, 800)); return window.__kodaAufrufe ?? [];`;
+
+/** Die Runden verwerfen wie ein Nutzer (Knopf, dann Rueckfrage bestaetigen). Ohne Runden geschieht nichts. */
+async function verwerfeRunden(cdp: Cdp): Promise<void> {
+  if ((await count(cdp, ".okit-prompt-panel-discard")) === 0 || (await cdp.evaluate<{ n: number }>(`return { n: ${SITZUNG}.rounds.rounds.length };`)).n === 0) return;
+  await clickReal(cdp, `document.querySelector(".okit-prompt-panel-discard")`);
+  const frage = await pollUntil<{ ok: boolean }>(cdp, `return [...document.querySelectorAll(".modal-button-container button")].some((b) => /^(Discard|Verwerfen)$/.test(b.textContent.trim())) ? { ok: true } : null;`, 5000, 200);
+  if (frage !== null) await clickReal(cdp, `[...document.querySelectorAll(".modal-button-container button")].find((b) => /^(Discard|Verwerfen)$/.test(b.textContent.trim()))`);
+  await pollUntil<{ ok: boolean }>(cdp, `return ${SITZUNG}.rounds.rounds.length === 0 ? { ok: true } : null;`, 5000, 200);
+}
+
+async function pruefeKoda(cdp: Cdp): Promise<void> {
+  const [K1, K2, K3, K4] = ["KH1 ohne Koda kein Knopf In Koda weiterreden", "KH2 mit Fake-Koda nach der ersten Runde sichtbar", "KH3 Klick uebergibt das Gespraech an Koda, gesendet wird nichts", "KH4 nach Verwerfen verschwindet der Knopf"] as const;
+  const MODELL = "koda-stub-modell";
+  const EINGABE = "Could you maybe send the report by Friday?";
+  const AUSGABE = "Please send the report by Friday.";
+  let stub: Awaited<ReturnType<typeof startLlmStub>> | null = null;
+  let vorher: unknown = null;
+  console.log("\nKH · In Koda weiterreden (Fake-Koda)");
+  try {
+    stub = await startLlmStub({ models: [MODELL], antwort: () => ({ text: AUSGABE, model: MODELL }) });
+    const anfragen = (): number => stub!.anfragen().filter((a) => a.route === "chat").length;
+    vorher = await cdp.evaluate<unknown>(`return app.plugins.plugins[${q(PLUGIN_ID)}].settings.endpoints;`);
+    await cdp.evaluate(`
+      const p = app.plugins.plugins[${q(PLUGIN_ID)}];
+      p.settings.endpoints = [{ url: ${q(stub.url)}, model: ${q(MODELL)} }];
+      await p.saveSettings();
+      p.llm.invalidate();
+      await p.llm.resolve();
+      app.commands.executeCommandById(${q(`${PLUGIN_ID}:open-panel`)});
+      return { ok: true };
+    `);
+    await pollUntil<{ ok: boolean }>(cdp, `return document.querySelector(".lt-panel") ? { ok: true } : null;`, 10_000, 300);
+    const runde = async (): Promise<boolean> => {
+      await verwerfeRunden(cdp);
+      await waehleQuelle(cdp, 2);
+      await cdp.evaluate(`
+        const el = document.querySelector(".lt-freetext");
+        el.value = ${q(EINGABE)};
+        el.dispatchEvent(new Event("input", { bubbles: true }));
+        return { ok: true };
+      `);
+      return laufeTune(cdp);
+    };
+
+    await cdp.evaluate(KODA_WEG);
+    const okOhne = await runde();
+    const ohne = await cdp.evaluate<KodaKnopf>(`return ${KODA_KNOPF};`);
+    record(K1, okOhne && ohne.da === 1 && ohne.sichtbar === 0, `Lauf gruen ${okOhne}, Knoepfe im DOM ${ohne.da}, sichtbar ${ohne.sichtbar}`);
+
+    await cdp.evaluate(KODA_FAKE_EIN);
+    const ok = await runde();
+    const mit = await cdp.evaluate<KodaKnopf>(`return ${KODA_KNOPF};`);
+    record(K2, ok && mit.sichtbar === 1, `Lauf gruen ${ok}, sichtbar ${mit.sichtbar} (im DOM ${mit.da})`);
+
+    const davor = anfragen();
+    const aufrufe = await cdp.evaluate<KodaAufruf[]>(KODA_KLICK);
+    const a = aufrufe[0];
+    record(K3, aufrufe.length === 1 && a?.from === "LingoTuner" && a.text.includes(EINGABE) && a.text.includes(AUSGABE) && anfragen() === davor,
+      `${aufrufe.length} Aufruf(e), von „${a?.from ?? ""}“, Text „${(a?.text ?? "").slice(0, 160)}“, neue Anfragen am Stub ${anfragen() - davor}`);
+
+    await verwerfeRunden(cdp);
+    const weg = await cdp.evaluate<KodaKnopf>(`return ${KODA_KNOPF};`);
+    record(K4, mit.sichtbar === 1 && weg.sichtbar === 0, `vorher sichtbar ${mit.sichtbar}, danach ${weg.sichtbar}`);
+  } catch (e) {
+    for (const n of [K1, K2, K3, K4]) if (!aufgezeichnet(n)) nichtGemessen(n, `Messung abgebrochen: ${(e as Error).message}`);
+  } finally {
+    await cdp.evaluate(KODA_ZURUECK).catch(() => null);
+    if (vorher !== null) {
+      await cdp.evaluate(`
+        const p = app.plugins.plugins[${q(PLUGIN_ID)}];
+        p.settings.endpoints = ${JSON.stringify(vorher)};
+        await p.saveSettings();
+        p.llm.invalidate();
+        await p.llm.resolve();
+        return { ok: true };
+      `).catch(() => null);
+    }
+    await waehleQuelle(cdp, 1).catch(() => "");
+    if (stub) await stub.stop();
+  }
+}
+
 /** L1 — Linkschutz am echten Eingangsweg. Bis Welle 36 setzte der Punkt HTML per `innerHTML` in den Antwortbereich, den ein Beobachter (`createStableWriter`, `domGuard`) im Strom ueberwachte.
  *  Seit dem Kit-Rahmen (Welle 37) ist der Strom reiner Text (`setText`) und Markdown entsteht erst in der Vorschau nach dem Lauf (`neutralizeModelMarkdown`, dann `renderMarkdownGuarded`, dessen
  *  Waechter nur waehrend des Renderns haengt): den Beobachter im Strom gibt es nicht mehr. Gemessen wird deshalb, was ein Modell tatsaechlich erreichen kann: der Stub antwortet mit dem rohen HTML,
@@ -3215,6 +3315,7 @@ async function main(): Promise<void> {
     await pruefeGlobalesModell(cdp, port);
     await pruefeSchliessen(cdp);
     await pruefeBefehlStart(cdp);
+    await pruefeKoda(cdp);
   } finally {
     await zustand.schliesse();
     if (istAbgebrochen()) return;
