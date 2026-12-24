@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.161.0, src/apps/lingotuner/obsidian/app.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.164.6, src/apps/lingotuner/obsidian/app.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // LingoTuner — der Ablauf (Welle 41, gehoben aus lingotuner@0.18.0 `src/main.ts`): Einstellungen, Verbindung, Panel, Befehle, Einstellungs-Tab und der EINE Ausführungspfad (`tune`) für Panel und Anbieter-API.
 // Unterschiede zum Träger, mit Grund: die Mitschrift der Auswahl ist der Kit-Baustein `watchSelection`; die Hilfe-Zeile trägt die Kit-Texte; der Name der Quellnotiz kommt aus code-kit `splitFileName`.
 import { splitFileName } from "../../../kit/rel-path";
@@ -7,7 +7,7 @@ import { Notice, type Plugin, type WorkspaceLeaf } from "obsidian";
 import { getLang, t } from "../../../kit/i18n";
 import { openNote } from "../../../kit-obsidian/open-note";
 import { openPluginSettings } from "../../../kit-obsidian/plugin-settings";
-import { openSidebarView } from "../../../kit-obsidian/sidebar-view";
+import { addOpenSidebarCommand, openSidebarView } from "../../../kit-obsidian/sidebar-view";
 import { watchSelection } from "../../../kit-obsidian/watch-selection";
 import { localFileStamp } from "../../../kit/local-stamp";
 import { onEndpointManagerChanged } from "../../../kit-obsidian/endpoint-source";
@@ -42,10 +42,13 @@ import { logToLab } from "../../../kit-obsidian/lab-client";
 import { SelectionTracker } from "./editor-io";
 import { mainMarkdownView } from "../../../kit-obsidian/main-markdown-view";
 import { acceptStrings, tuneWays } from "./accept";
+import { createLingoHistory } from "./history";
 import { vaultOverrideReader } from "./overrides-io";
 import { appendLogEntry } from "./logbook-io";
 import { LingoTunerSettingTab } from "./settings-tab";
 import { LingoTunerView, PANEL_ICON, VIEW_TYPE_LINGOTUNER, type LingoPanelHost } from "./view";
+import { createInNoteReview } from "../../../kit-obsidian/in-note-review";
+import { registerCriticReview } from "../../../kit-obsidian/critic-review-view";
 
 /** Name fuer eine neue Notiz ohne Quellnotiz (Textfeld-Lauf) — Spec 4.7 „Datum bei Textfeld".
  *  Doppelpunkte gehen in Dateinamen nicht, deshalb `HH-mm`. Gebraucht vom Weg „Neue Notiz“. */
@@ -103,6 +106,8 @@ export class LingotunerApp {
       pluginId: this.manifest.id,
       caller: "lingotuner",
       capability: "chat",
+      // Zusage: Text geht nur an den gewählten Endpunkt. Fällt er aus (abgeschaltet, gelöscht, ohne Schlüssel), springt keiner ein (`strictChoice`).
+      strictChoice: true,
       mode: MODE,
       lang: () => getLang(),
       // Apple Intelligence (Kurzbefehl): one-shot ueber die Bruecke; die Frist mindestens Kurzbefehl + 10 s setzt das Kit.
@@ -127,6 +132,8 @@ export class LingotunerApp {
     void this.llm.resolve().catch(() => undefined);
     // Der Manager kann jederzeit installiert, aktiviert, deaktiviert oder umkonfiguriert werden —
     // bei jeder solchen Aenderung frisch aufloesen.
+    // Die Ansicht, in der die Marken von „In der Notiz prüfen“ entschieden werden.
+    registerCriticReview(this.plugin, { strings: () => ({ lang: getLang() === "de" ? "de" : "en" }) });
     this.unsubscribeManager = onEndpointManagerChanged(this.app, () => { this.llm.invalidate(); void this.llm.resolve().then(() => { this.panel()?.refreshModelBar(); this.panel()?.reloadModels(); }).catch(() => undefined); });
 
     // Sofort setzen: sobald das Plugin-Objekt in app.plugins.plugins auftaucht, soll `api` da sein.
@@ -137,6 +144,7 @@ export class LingotunerApp {
       sourceOf: (target) => this.sourceOf(target),
       tune: (c) => this.tune(c),
     };
+    const history = createLingoHistory({ app: this.app, pluginId: this.manifest.id, folder: () => this.settings.historyFolder, keep: () => this.settings.historyKeep });
     this.host = createPromptPanelHost<TuneSession>({
       plugin: this.plugin,
       name: t("plugin.name"),
@@ -144,17 +152,19 @@ export class LingotunerApp {
       statusBar: () => statusBarEnabled(this.settings.showStatusBar),
       lang: getLang(),
       fresh: freshSession,
-      run: createTuneRun(runDeps),
+      run: history.wrapRun<TuneSession>(createTuneRun(runDeps)),
       model: () => this.llm.source().model,
     });
     this.plugin.register(() => { this.host.destroy(); });
-    const runFromSource = createTuneRun(runDeps, { fromSource: true });
+    // Auch „Neu aus der Quelle stimmen“ ist ein gelungener Lauf: es geht als eigene Anfrage am `run` des Halters vorbei, also selbst umhüllt.
+    const runFromSource = history.wrapRun<TuneSession>(createTuneRun(runDeps, { fromSource: true }));
 
     this.plugin.registerView(VIEW_TYPE_LINGOTUNER, (leaf: WorkspaceLeaf) => new LingoTunerView(leaf, {
       host: this.host,
       // Die Modellzeile (Kit model-bar) spricht die Verbindung direkt an. Die Wahl gehoert der Verbindung: mit Manager
       // `choice.model`, ohne Manager das Modell der aktiven Zeile; „Automatisch“ ist `setModel("")`.
       llm: this.llm,
+      history: history.step,
       thinking: {
         family: () => this.llm.source().family,
         backend: () => this.llm.source().backend,
@@ -171,6 +181,10 @@ export class LingotunerApp {
       readTargetText: (target) => this.readTargetText(target),
       openSettings: () => { this.openSettings(); },
       pluginId: this.manifest.id,
+      changeReview: {
+        mode: () => this.settings.changeReview,
+        inNote: (request) => createInNoteReview({ strings: () => ({ lang: getLang() === "de" ? "de" : "en" }) })(request),
+      },
       accept: {
         app: this.app,
         ports: obsidianWritePorts(this.app),
@@ -217,7 +231,7 @@ export class LingotunerApp {
     this.plugin.registerEvent(this.app.workspace.on("active-leaf-change", () => { this.captureAndOffer(); }));
 
     this.plugin.addRibbonIcon(PANEL_ICON, t("ribbon"), () => { void this.activatePanel(); });
-    this.plugin.addCommand({ id: "open-panel", name: t("cmd.openPanel"), callback: () => { void this.activatePanel(); } });
+    addOpenSidebarCommand(this.plugin, { id: "open-panel", lang: getLang(), open: () => { void this.activatePanel(); } });
     this.plugin.addCommand({
       id: "tune-selection",
       name: t("cmd.tuneSelection"),
@@ -236,6 +250,15 @@ export class LingotunerApp {
       checkCallback: (checking) => {
         if (this.host.busy()) return false;
         if (!checking) void this.startTuning();
+        return true;
+      },
+    });
+    this.plugin.addCommand({
+      id: "history",
+      name: t("cmd.history"),
+      checkCallback: (checking) => {
+        if (this.settings.historyKeep === 0) return false;
+        if (!checking) void this.activatePanel().then(() => { this.panel()?.openHistory(); });
         return true;
       },
     });
@@ -276,6 +299,9 @@ export class LingotunerApp {
     return { replaced, saved };
   }
 
+  /** Der Verlauf-Knopf folgt der Aufbewahrung (der Rahmen zeichnet ihn mit den Bedienelementen). */
+  refreshHistory(): void { this.panel()?.refreshAccept(); }
+
   /** Die ganze Liste der eigenen Voreinstellungen ersetzen (Einstellungen: Bearbeiten, Ordnen, Löschen). */
   async setUserPresets(list: UserPreset[]): Promise<void> {
     this.settings.userPresets = list;
@@ -315,6 +341,7 @@ export class LingotunerApp {
     this.llm.invalidate();
     void this.llm.resolve().then(() => { this.panel()?.refreshModelBar(); this.panel()?.reloadModels(); }).catch(() => undefined);
     this.panel()?.refreshControls();
+    this.refreshHistory();
     this.settingTab?.update();
   }
 
@@ -352,20 +379,20 @@ export class LingotunerApp {
   }
 
   /** Text und Quellname des Ziels jetzt (Eingabe eines Laufs aus der Quelle). */
-  private async sourceOf(target: Target): Promise<{ text: string; name: string | null } | { problem: string }> {
+  private async sourceOf(target: Target): Promise<{ text: string; name: string | null; path?: string | null } | { problem: string }> {
     switch (target.kind) {
       case "new": {
         const text = this.panelState.freeText;
-        return text.trim() === "" ? { problem: t("source.emptyText") } : { text, name: null };
+        return text.trim() === "" ? { problem: t("source.emptyText") } : { text, name: null, path: null };
       }
       case "selection":
-        return { text: target.text, name: splitFileName(target.path).stem };
+        return { text: target.text, name: splitFileName(target.path).stem, path: target.path };
       case "block":
-        return { text: target.body, name: splitFileName(target.path).stem };
+        return { text: target.body, name: splitFileName(target.path).stem, path: target.path };
       case "file": {
         const body = await this.noteBody(target.path);
         if (body === null) return { problem: t("source.noNote") };
-        return body.trim() === "" ? { problem: t("source.emptyNote") } : { text: body, name: splitFileName(target.path).stem };
+        return body.trim() === "" ? { problem: t("source.emptyNote") } : { text: body, name: splitFileName(target.path).stem, path: target.path };
       }
       case "other":
         return { problem: target.label };

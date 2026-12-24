@@ -1,12 +1,12 @@
-// vendored from obsidian-kit@0.161.0, src/apps/lingotuner/strings.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.164.6, src/apps/lingotuner/strings.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // LingoTuner — UI-Texte (EN kanonisch, DE Übersetzung; Kit-Konvention `…_STRINGS_EN/DE`). Aus lingotuner@0.18.0 `src/i18n/strings.ts` gehoben (Welle 41).
 // EN und DE MÜSSEN dieselben Schlüssel tragen und jeder Schlüssel braucht einen Leser (Tests `tests/apps/lingotuner/strings*.test.ts`). Entfallen gegenüber dem Träger: die vier `set.help.*` (die Hilfe-Zeile nimmt die Kit-Texte, `helpSettingDefinitionFor`).
 export const LINGOTUNER_STRINGS_EN: Record<string, string> = {
   "plugin.name": "LingoTuner",
   "view.title": "Style interpreter",
-  "cmd.openPanel": "Open style interpreter",
   "cmd.tuneSelection": "Open style interpreter with selection",
   "cmd.startTuning": "Start tuning",
+  "cmd.history": "Open history",
   "ribbon": "LingoTuner",
 
   "source.selection": "Selection",
@@ -76,6 +76,8 @@ export const LINGOTUNER_STRINGS_EN: Record<string, string> = {
 
   "run.tune": "Tune",
   "run.retune": "Tune again from source",
+  "handoff.you": "You",
+  "handoff.assistant": "LingoTuner",
   "run.noop": "All dials are in the middle and the note is empty — nothing to change.",
   "run.noEndpoint": "No reachable endpoint. Check the connection in the settings.",
 
@@ -141,6 +143,7 @@ export const LINGOTUNER_STRINGS_EN: Record<string, string> = {
   "set.logbookDesc": "Append every run (dials, note, original, result) to a monthly note.",
   "set.logbookFolder": "Logbook folder",
   "set.logbookFolderDesc": "Where the monthly logbook notes are created.",
+  "set.historyFolderDesc": "Requests, results and the text they were made from (selection, note or text field) are saved as .json files in this folder of your vault. Empty means “{0}”. Changing the folder does not move entries that are already saved. Whether your sync service picks them up depends on its settings. Known key formats (API keys, tokens, PEM) are replaced before saving; other secrets are stored as typed.",
   "set.newNoteFolder": "Folder for new notes",
   "set.newNoteFolderDesc": "Where \"New note\" puts the tuned text. Empty means vault root.",
 
@@ -159,9 +162,9 @@ export const LINGOTUNER_STRINGS_EN: Record<string, string> = {
 export const LINGOTUNER_STRINGS_DE: Record<string, string> = {
   "plugin.name": "LingoTuner",
   "view.title": "Stil-Dolmetscher",
-  "cmd.openPanel": "Stil-Dolmetscher öffnen",
   "cmd.tuneSelection": "Stil-Dolmetscher mit Markierung öffnen",
   "cmd.startTuning": "Tunen starten",
+  "cmd.history": "Verlauf öffnen",
   "ribbon": "LingoTuner",
 
   "source.selection": "Markierung",
@@ -231,6 +234,8 @@ export const LINGOTUNER_STRINGS_DE: Record<string, string> = {
 
   "run.tune": "Tunen",
   "run.retune": "Neu aus der Quelle tunen",
+  "handoff.you": "Du",
+  "handoff.assistant": "LingoTuner",
   "run.noop": "Alle Regler stehen in der Mitte und die Anmerkung ist leer — nichts zu ändern.",
   "run.noEndpoint": "Kein erreichbarer Endpunkt. Verbindung in den Einstellungen prüfen.",
 
@@ -296,6 +301,7 @@ export const LINGOTUNER_STRINGS_DE: Record<string, string> = {
   "set.logbookDesc": "Jeden Lauf (Regler, Anmerkung, Original, Ergebnis) an eine Monatsnotiz anhängen.",
   "set.logbookFolder": "Logbuch-Ordner",
   "set.logbookFolderDesc": "Wo die monatlichen Logbuch-Notizen angelegt werden.",
+  "set.historyFolderDesc": "Aufträge, Ergebnisse und der Text, aus dem sie entstanden (Markierung, Notiz oder Textfeld), liegen als .json-Dateien in diesem Ordner deines Vaults. Leer heißt „{0}“. Ein anderer Ordner verschiebt schon gespeicherte Einträge nicht. Ob dein Sync-Dienst sie mitnimmt, hängt von dessen Einstellungen ab. Bekannte Schlüsselformate (API-Schlüssel, Token, PEM) werden vor dem Ablegen ersetzt, andere Geheimnisse bleiben, wie sie getippt wurden.",
   "set.newNoteFolder": "Ordner für neue Notizen",
   "set.newNoteFolderDesc": "Wohin „Neue Notiz“ den getunten Text legt. Leer heißt Vault-Wurzel.",
 

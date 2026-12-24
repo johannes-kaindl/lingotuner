@@ -1,6 +1,9 @@
-// vendored from obsidian-kit@0.161.0, src/apps/lingotuner/css.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.164.6, src/apps/lingotuner/css.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // LingoTuner — das CSS des Plugins (Welle 41): die Kit-Konstanten der Bausteine, die das Panel und der Einstellungs-Tab zeichnen, danach die eigenen Regeln (Station 3 und Vorschau). Das Kit injiziert kein CSS: das Plugin
 // kopiert `LINGOTUNER_CSS` mit Kopf in seine `styles.css`; der Verdrahtungstest des Plugins vergleicht beide und prüft, dass jede `*_CSS`-Konstante der vendorten Bausteine darin steht. Nur Theme-Variablen (UI-STANDARD §3).
+import { MODAL_TITLE_CSS } from "../../kit-obsidian/confirm";
+import { HUB_CSS } from "../../kit-obsidian/hub";
+import { KODA_HANDOFF_CSS } from "../../kit-obsidian/koda-handoff";
 import { CHAT_HOST_CSS } from "../../kit-obsidian/chat-host";
 import { COLLAPSIBLE_CSS } from "../../kit-obsidian/collapsible";
 import { COPY_BUTTON_CSS } from "../../kit-obsidian/copy-button";
@@ -8,6 +11,9 @@ import { ENDPOINT_LIST_CSS } from "../../kit-obsidian/endpoint-list";
 import { MODEL_BAR_CSS } from "../../kit-obsidian/model-bar";
 import { NAMED_LIST_SETTINGS_CSS } from "../../kit-obsidian/named-list-settings";
 import { PROMPT_PANEL_CSS } from "../../kit-obsidian/prompt-panel";
+import { CHAT_ARCHIVE_CSS } from "../../kit-obsidian/chat-archive-css";
+import { PROMPT_HISTORY_CSS } from "../../kit-obsidian/prompt-history";
+import { SETTING_STATUS_CSS } from "../../kit-obsidian/setting-status";
 import { PROMPT_TEXT_CSS } from "../../kit-obsidian/prompt-text";
 import { REQUEST_SECTION_CSS } from "../../kit-obsidian/request-section";
 import { SEGMENTED_CONTROL_CSS } from "../../kit-obsidian/segmented-control";
@@ -22,6 +28,8 @@ import { REDLINE_CSS } from "../../kit-obsidian/redline";
 import { REVIEW_LIST_CSS } from "../../kit-obsidian/review-list";
 import { SETTING_BODY_HOST_CSS } from "../../kit-obsidian/setting-body-host";
 import { SNAPSHOT_BROWSER_CSS } from "../../kit-obsidian/snapshot-browser";
+import { CRITIC_EDITOR_CSS } from "../../kit-obsidian/critic-editor";
+import { CRITIC_REVIEW_CSS } from "../../kit-obsidian/critic-review-panel";
 
 /** Die eigenen Regeln des Panels (Präfix lt-). */
 export const LINGOTUNER_PANEL_CSS = `/* ── Eigene Regeln: Station 3 des Kit-Rahmens (Quelle, Voreinstellungen, Regler) und die Vorschau des Ergebnisses ── */
@@ -64,7 +72,12 @@ export const LINGOTUNER_PANEL_CSS = `/* ── Eigene Regeln: Station 3 des Kit-
 `;
 
 export const LINGOTUNER_CSS: string = [
+  MODAL_TITLE_CSS.trim(),
   "/* Nur Theme-CSS-Variablen (UI-STANDARD). Praefix lt-. Kein !important. */",
+  "/* Kit: HUB_CSS (src/obsidian/hub.ts). */",
+  HUB_CSS.trim(),
+  "/* Kit: KODA_HANDOFF_CSS (src/obsidian/koda-handoff.ts). */",
+  KODA_HANDOFF_CSS.trim(),
   "/* Kit: CHAT_HOST_CSS (src/obsidian/chat-host.ts). */",
   CHAT_HOST_CSS.trim(),
   "/* Kit: COLLAPSIBLE_CSS (src/obsidian/collapsible.ts). */",
@@ -79,12 +92,18 @@ export const LINGOTUNER_CSS: string = [
   NAMED_LIST_SETTINGS_CSS.trim(),
   "/* Kit: PROMPT_PANEL_CSS (src/obsidian/prompt-panel.ts). */",
   PROMPT_PANEL_CSS.trim(),
+  "/* Kit: CHAT_ARCHIVE_CSS (src/obsidian/chat-archive-css.ts). */",
+  CHAT_ARCHIVE_CSS.trim(),
+  "/* Kit: PROMPT_HISTORY_CSS (src/obsidian/prompt-history.ts). */",
+  PROMPT_HISTORY_CSS.trim(),
   "/* Kit: PROMPT_TEXT_CSS (src/obsidian/prompt-text.ts). */",
   PROMPT_TEXT_CSS.trim(),
   "/* Kit: REQUEST_SECTION_CSS (src/obsidian/request-section.ts). */",
   REQUEST_SECTION_CSS.trim(),
   "/* Kit: SEGMENTED_CONTROL_CSS (src/obsidian/segmented-control.ts). */",
   SEGMENTED_CONTROL_CSS.trim(),
+  "/* Kit: SETTING_STATUS_CSS (src/obsidian/setting-status.ts). */",
+  SETTING_STATUS_CSS.trim(),
   "/* Kit: SETTINGS_OVERVIEW_CSS (src/obsidian/settings-overview.ts). */",
   SETTINGS_OVERVIEW_CSS.trim(),
   "/* Kit: STATUS_INDICATOR_CSS (src/obsidian/status-indicator.ts). */",
@@ -99,6 +118,10 @@ export const LINGOTUNER_CSS: string = [
   VERSION_LIST_CSS.trim(),
   "/* Kit: CHANGE_REVIEW_CSS (src/obsidian/change-review.ts). */",
   CHANGE_REVIEW_CSS.trim(),
+  "/* Kit: CRITIC_REVIEW_CSS (src/obsidian/critic-review-panel.ts). */",
+  CRITIC_REVIEW_CSS.trim(),
+  "/* Kit: CRITIC_EDITOR_CSS (src/obsidian/critic-editor.ts). */",
+  CRITIC_EDITOR_CSS.trim(),
   "/* Kit: REDLINE_CSS (src/obsidian/redline.ts). */",
   REDLINE_CSS.trim(),
   "/* Kit: REVIEW_LIST_CSS (src/obsidian/review-list.ts). */",

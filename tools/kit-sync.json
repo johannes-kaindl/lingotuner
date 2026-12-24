@@ -1,10 +1,10 @@
 {
   "sources": {
     "obsidian-kit": {
-      "ref": "0.161.0"
+      "ref": "0.164.6"
     },
     "code-kit": {
-      "ref": "0.131.0"
+      "ref": "0.140.0"
     }
   },
   "targets": [
@@ -101,7 +101,15 @@
         "loopback",
         "string-list",
         "validate-input",
-        "race-abort"
+        "race-abort",
+        "num",
+        "marker-zone",
+        "chat-archive-strings",
+        "chat-archive-store",
+        "run-exclusive",
+        "chat-history",
+        "json-value",
+        "chat-archive"
       ]
     },
     {
@@ -127,7 +135,9 @@
         "link-sources",
         "output-target",
         "shared-settings",
-        "endpoint-origin"
+        "endpoint-origin",
+        "visible-path",
+        "koda-handoff-source"
       ],
       "rewrite": [
         [
@@ -228,7 +238,25 @@
         "chat-window-strings",
         "replace-file-safely",
         "shared-settings",
-        "external-settings"
+        "external-settings",
+        "safe-redirect-request",
+        "desktop-require",
+        "critic-review-view",
+        "once-per-app",
+        "critic-review-strings",
+        "critic-review-panel",
+        "hub",
+        "critic-editor",
+        "in-note-review",
+        "prompt-history-types",
+        "prompt-images-types",
+        "koda-handoff",
+        "prompt-history",
+        "chat-archive-settings",
+        "setting-status",
+        "number-setting",
+        "chat-archive-dialog",
+        "chat-archive-css"
       ],
       "rewrite": [
         [

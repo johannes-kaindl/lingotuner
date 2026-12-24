@@ -1,7 +1,8 @@
-// vendored from obsidian-kit@0.161.0, src/apps/lingotuner/core/dials.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.164.6, src/apps/lingotuner/core/dials.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 /** Regler-Modell — die einzige Wahrheit ueber Dimensionen, Stufen und Presets.
  *  Obsidian-frei; das Modell bekommt nie eine Zahl, sondern den Stufennamen (prompt-text.ts). */
 import { slugify } from "../../../kit/slug";
+import { clamp } from "../../../kit/num";
 
 export type Level = -2 | -1 | 0 | 1 | 2;
 export type Dimension = "directness" | "context" | "social" | "semantics";
@@ -28,8 +29,7 @@ export const BUILTIN_PRESETS: readonly Preset[] = [
 
 export function clampLevel(n: unknown): Level {
   const v = typeof n === "number" && Number.isFinite(n) ? Math.round(n) : 0;
-  const c = Math.max(-2, Math.min(2, v));
-  return c as Level;
+  return clamp(v, -2, 2) as Level;
 }
 
 export function normalizeDials(raw: unknown): Dials {

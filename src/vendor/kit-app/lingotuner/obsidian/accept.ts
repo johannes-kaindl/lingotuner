@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.161.0, src/apps/lingotuner/obsidian/accept.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.164.6, src/apps/lingotuner/obsidian/accept.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 /** Die Schreibwege des Panels und die Meldungen des Uebernehmens (Kit `panel-accept`). Geschrieben wird nur ueber den Rahmen: `acceptPanel` mit Schnappschuss
  *  (`snapshotBeforeWrite`, vom Rahmen gesetzt) und ueber den Editor (Strg+Z).
  *
@@ -10,6 +10,7 @@
  *  - **Kopieren** ist kein Schreibweg: ein Kopierknopf an der Vorschau (`view.ts`). */
 import { rootInput, rootSourceName, type TuneSession } from "../core/session";
 import { noteReplacement } from "../core/target";
+import { machineReadText } from "../../../kit/machine-read";
 import { activeRound } from "../../../kit/rounds";
 import { splitSelectionAffix } from "../../../kit/editor-span";
 import { t } from "../../../kit/i18n";
@@ -55,6 +56,8 @@ export function noteSpec(session: () => TuneSession): Omit<AcceptSpec, "beforeWr
 export function selectionSpec(session: () => TuneSession): Omit<AcceptSpec, "beforeWrite"> {
   return {
     compute: (current) => {
+      // Offene Marken in der Markierung: ein Ersetzen verwürfe die Vorschläge der vorigen Runde (wie bei der ganzen Notiz).
+      if (current !== null && machineReadText(current) !== current) return { ok: false, problem: t("out.openMarks") };
       const r = roundFor(session(), current);
       if (!r.ok) return r;
       const { lead, trail } = splitSelectionAffix(current ?? "");
