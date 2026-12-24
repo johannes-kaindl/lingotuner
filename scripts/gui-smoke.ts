@@ -45,7 +45,7 @@ import { join } from "node:path";
 import { cwd } from "node:process";
 
 import { fakeManagerAendereMit as fakeManagerAendere } from "../../../tools/obsidian-cdp/fake-manager.js";
-import { Cdp, attachTo, beimAbbruch, bereiteInstanzVor, clickReal, closeExtraLeaves, entferneFakeManager, installFakeManager as installZentralFakeManager, istAbgebrochen, leseEinstellungen, notices, oeffneBereich, oeffnePluginEinstellungen, pollUntil, requireVisible, schliesseEinstellungen, setPluginSetting } from "../../../tools/obsidian-cdp/cdp.js";
+import { Cdp, attachTo, beimAbbruch, bereiteInstanzVor, clickReal, closeExtraLeaves, entferneFakeManager, installFakeManager as installZentralFakeManager, istAbgebrochen, leseEinstellungen, notices, oeffneBereich, oeffnePluginEinstellungen, openExisting, pollUntil, requireVisible, schliesseEinstellungen, setPluginSetting } from "../../../tools/obsidian-cdp/cdp.js";
 import { startLlmStub, type AntwortSpec } from "../../../tools/obsidian-cdp/llm-stub.js";
 import { messeFolge, zeichneFolge } from "../../../tools/obsidian-cdp/folge.js";
 import { gegenprobeErreichbarkeit, gegenprobeFokus, messeDenkblockKopierbar, messeErreichbarkeit, messeFokusErhalt, messeFokusFenster, mitHoehe, zeichneDenkblock, zeichnePflicht, fokusAufraeumSkript, type PflichtBilanz, type PflichtTeilurteil } from "../../../tools/obsidian-cdp/pflichtpunkte.js";
@@ -371,7 +371,10 @@ async function pruefePanel(cdp: Cdp): Promise<void> {
   record("B3 vier Preset-Chips", (await count(cdp, ".lt-preset-chip")) === 4, `${await count(cdp, ".lt-preset-chip")} Chips`);
 
   // Notiz oeffnen, Quelle "Aktive Notiz" waehlen → Bereitschaftszeile traegt die Zeichenzahl.
-  await cdp.evaluate(`await app.workspace.getLeaf(true).openFile(app.vault.getAbstractFileByPath(${q(NOTE)})); return { ok: true };`);
+  // Frisch gestartete Instanz: erst oeffnen, wenn der Vault-Index die Notiz kennt. Geoeffnet wird ueber den gemeinsamen Helfer
+  // (ein neues Blatt per getLeaf(true) blieb am 2026-12-24 mit 1.16.2 leer).
+  await pollUntil<{ ok: boolean }>(cdp, `return app.vault.getAbstractFileByPath(${q(NOTE)}) ? { ok: true } : null;`, 15_000, 300);
+  if (!(await openExisting(cdp, NOTE, "source"))) console.log("  Notiz nicht sichtbar geoeffnet (openExisting false)");
   await cdp.evaluate(`app.workspace.trigger("active-leaf-change"); return { ok: true };`);
   const klick4 = await waehleQuelle(cdp, 1);
   const line = await pollUntil<{ t: string }>(cdp, `const el = document.querySelector(".lt-source-line"); return el && !el.classList.contains("is-blocked") ? { t: el.textContent } : null;`, 5000, 250);
@@ -473,6 +476,12 @@ async function pruefePanel(cdp: Cdp): Promise<void> {
     zeichnePflicht(pflichtBilanz, "B10 Tippen ins Textfeld behaelt den Fokus", await messeFokusErhalt(cdp, { selector: ".lt-freetext" }));
     // B10b — Gegenprobe (Baustein `gegenprobeFokus`, vorher lokal): ein Neuzeichnen, das dem Feld den Fokus nimmt, MUSS die Messung rot machen.
     zeichnePflicht(pflichtBilanz, "B10b Gegenprobe: ein Neuzeichnen mit Fokusverlust macht B10 rot", await gegenprobeFokus(cdp, { selector: ".lt-freetext" }));
+  }
+
+  // Ohne Markdown-Ansicht nicht abbrechen: die folgenden Punkte sollen trotzdem messen.
+  if (!(await cdp.evaluate<boolean>(`return app.workspace.getLeavesOfType("markdown").length > 0;`))) {
+    nichtGemessen("B9 Lesemodus blockiert die Quelle", "keine Markdown-Ansicht offen");
+    return;
   }
 
   // Lesemodus blockiert Markierung/Notiz.
