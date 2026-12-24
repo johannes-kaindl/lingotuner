@@ -47,6 +47,7 @@ import { cwd } from "node:process";
 import { fakeManagerAendereMit as fakeManagerAendere } from "../../../tools/obsidian-cdp/fake-manager.js";
 import { Cdp, attachTo, beimAbbruch, bereiteInstanzVor, clickReal, closeExtraLeaves, entferneFakeManager, installFakeManager as installZentralFakeManager, istAbgebrochen, leseEinstellungen, notices, oeffneBereich, oeffnePluginEinstellungen, openExisting, pollUntil, requireVisible, schliesseEinstellungen, setPluginSetting } from "../../../tools/obsidian-cdp/cdp.js";
 import { startLlmStub, type AntwortSpec } from "../../../tools/obsidian-cdp/llm-stub.js";
+import { entferneFakeKoda, installFakeKoda, klickeKodaKnopf, leseKodaKnopf, versteckeKoda } from "../../../tools/obsidian-cdp/fake-koda.js";
 import { messeFolge, zeichneFolge } from "../../../tools/obsidian-cdp/folge.js";
 import { gegenprobeErreichbarkeit, gegenprobeFokus, messeDenkblockKopierbar, messeErreichbarkeit, messeFokusErhalt, messeFokusFenster, mitHoehe, zeichneDenkblock, zeichnePflicht, fokusAufraeumSkript, type PflichtBilanz, type PflichtTeilurteil } from "../../../tools/obsidian-cdp/pflichtpunkte.js";
 import { createBilanz, parseArgs, runDriver } from "../../../tools/obsidian-cdp/bilanz.js";
@@ -1995,21 +1996,6 @@ async function pruefeGemma(cdp: Cdp): Promise<void> {
   }
 }
 
-/* --------------------------- „In Koda weiterreden“ (Kit `koda-handoff`): Fake-Koda im Renderer */
-/** Fake-Koda nach dem Vertrag `pure/koda-handoff-source` (apiVersion 1): `openChat` merkt sich nur den Aufruf, gesendet wird nichts. Ein vorgefundener Slot wird gesichert. */
-const KODA_SICHERN = `const p = app.plugins.plugins; if (!("__kodaVorher" in window)) window.__kodaVorher = p["koda-agent"] ?? null;`;
-const KODA_FAKE_EIN = `${KODA_SICHERN}
-  window.__kodaAufrufe = [];
-  p["koda-agent"] = { __fakeKoda: true, manifest: { id: "koda-agent", name: "koda-agent", version: "0.0.0-fake" },
-    api: { apiVersion: 1, openChat: async (i) => { window.__kodaAufrufe.push(JSON.parse(JSON.stringify(i))); return { ok: true }; } } };
-  return { ok: true };`;
-const KODA_WEG = `${KODA_SICHERN} delete p["koda-agent"]; return { ok: true };`;
-const KODA_ZURUECK = `if ("__kodaVorher" in window) { const p = app.plugins.plugins; if (window.__kodaVorher === null) delete p["koda-agent"]; else p["koda-agent"] = window.__kodaVorher; delete window.__kodaVorher; } delete window.__kodaAufrufe; return { ok: true };`;
-const KODA_KNOPF = `(() => { const alle = [...document.querySelectorAll(".okit-koda-handoff")]; return { da: alle.length, sichtbar: alle.filter((b) => b.getBoundingClientRect().width > 0).length }; })()`;
-interface KodaKnopf { da: number; sichtbar: number }
-interface KodaAufruf { from: string; text: string; paths?: string[] }
-const KODA_KLICK = `[...document.querySelectorAll(".okit-koda-handoff")].find((b) => b.getBoundingClientRect().width > 0)?.click(); await new Promise((r) => setTimeout(r, 800)); return window.__kodaAufrufe ?? [];`;
-
 /** Die Runden verwerfen wie ein Nutzer (Knopf, dann Rueckfrage bestaetigen). Ohne Runden geschieht nichts. Die Rueckfrage oeffnet im aktiven Dokument (nach Abschnitt G nicht immer
  *  das Hauptfenster, siehe P2): gesucht in beiden, ein schon vorher offener Dialog zaehlt nicht. Liefert die Zahl der Runden danach und was geschah (Detailtext). */
 async function verwerfeRunden(cdp: Cdp): Promise<{ runden: number; ist: string }> {
@@ -2065,29 +2051,29 @@ async function pruefeKoda(cdp: Cdp): Promise<void> {
       return laufeTune(cdp);
     };
 
-    await cdp.evaluate(KODA_WEG);
+    await versteckeKoda(cdp);
     const okOhne = await runde();
-    const ohne = await cdp.evaluate<KodaKnopf>(`return ${KODA_KNOPF};`);
+    const ohne = await leseKodaKnopf(cdp);
     record(K1, okOhne && ohne.da === 1 && ohne.sichtbar === 0, `Lauf gruen ${okOhne}, Knoepfe im DOM ${ohne.da}, sichtbar ${ohne.sichtbar}`);
 
-    await cdp.evaluate(KODA_FAKE_EIN);
+    await installFakeKoda(cdp);
     const ok = await runde();
-    const mit = await cdp.evaluate<KodaKnopf>(`return ${KODA_KNOPF};`);
+    const mit = await leseKodaKnopf(cdp);
     record(K2, ok && mit.sichtbar === 1, `Lauf gruen ${ok}, sichtbar ${mit.sichtbar} (im DOM ${mit.da})`);
 
     const davor = anfragen();
-    const aufrufe = await cdp.evaluate<KodaAufruf[]>(KODA_KLICK);
+    const aufrufe = await klickeKodaKnopf(cdp);
     const a = aufrufe[0];
     record(K3, aufrufe.length === 1 && a?.from === "LingoTuner" && a.text.includes(EINGABE) && a.text.includes(AUSGABE) && anfragen() === davor,
       `${aufrufe.length} Aufruf(e), von „${a?.from ?? ""}“, Text „${(a?.text ?? "").slice(0, 160)}“, neue Anfragen am Stub ${anfragen() - davor}`);
 
     const verworfen = await verwerfeRunden(cdp);
-    const weg = await cdp.evaluate<KodaKnopf>(`return ${KODA_KNOPF};`);
+    const weg = await leseKodaKnopf(cdp);
     record(K4, mit.sichtbar === 1 && verworfen.runden === 0 && weg.sichtbar === 0, `vorher sichtbar ${mit.sichtbar}, danach ${weg.sichtbar} (im DOM ${weg.da}); ${verworfen.ist}, Runden danach ${verworfen.runden}`);
   } catch (e) {
     for (const n of [K1, K2, K3, K4]) if (!aufgezeichnet(n)) nichtGemessen(n, `Messung abgebrochen: ${(e as Error).message}`);
   } finally {
-    await cdp.evaluate(KODA_ZURUECK).catch(() => null);
+    await entferneFakeKoda(cdp).catch(() => null);
     if (vorher !== null) {
       await cdp.evaluate(`
         const p = app.plugins.plugins[${q(PLUGIN_ID)}];
