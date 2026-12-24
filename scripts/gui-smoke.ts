@@ -110,7 +110,7 @@ const PUNKTE = [
   "B11 Tippen ueberlebt das Ende eines Laufs",
   "B11b Quelltextfeld ist im Lauf gesperrt (Station 3) und danach frei, mit unveraendertem Inhalt",
   "C2 Kopieren freigegeben",
-  "C3 Notiz ersetzen schreibt Body ohne Rueckfrage, Frontmatter bleibt, Schnappschuss liegt im Plugin-Ordner",
+  "C3 Notiz ersetzen fragt mit „Review changes“: Abbrechen schreibt nichts, Alles uebernehmen ersetzt den Body, Frontmatter bleibt, Schnappschuss liegt im Plugin-Ordner",
   "C4 Neue Notiz legt die Notiz im Ordner der Einstellung an, Inhalt ist das Ergebnis, sie oeffnet in einem neuen Tab, die Quellnotiz bleibt unberuehrt",
   "C12 Markierung ersetzen schreibt nur die markierte Spanne, Cmd+Z (echte Taste) im Editor nimmt es zurueck",
   "C6 Logbuch anlegen und anhaengen",
@@ -154,11 +154,11 @@ const PUNKTE = [
   "ML2 Modellzeile: der Wechsel wirkt, die naechste Anfrage am Endpunkt traegt das gewaehlte Modell",
   "ML3 Modellzeile: die Denk-Steuerung steht IN der Zeile, nicht in der Lauf-Zeile",
   "ML4 Modellzeile: waehrend eines Laufs gesperrt, danach wieder frei",
-  "ML5 Modellzeile: ein Modellwechsel ersetzt weder Auftragsfeld noch Bedienteile; ein Quellenwechsel zeichnet die Bedienteile neu, das Auftragsfeld bleibt",
+  "ML5 Modellzeile: Modellwechsel und Quellenwechsel zeichnen die Bedienteile neu, das Auftragsfeld bleibt dasselbe samt Text, der Quelltext bleibt",
   "ML6 Endpunktwechsel in den Einstellungen: die Stufenwahl der Modellzeile erscheint im offenen Panel ohne weitere Handlung (kein refresh())",
   "ML7 Modellzeile im Seitenleisten-Panel (unter 340 px Zeilenbreite): die Denkstufe ist auf ihr Zeichen gefaltet und der Modellname bleibt lesbar (Kit 0.77.1)",
   "GR1 Modellzeile mit Gruppen (obsidian-kit 0.89.0, Fake-Manager mit drei Endpunkten): ohne Manager keine Gruppe, mit Manager eine Gruppe je Endpunkt (der unerreichbare mit gesperrtem Hinweis), die Wahl unter dem zweiten Endpunkt bindet Endpunkt UND Modell",
-  "GR2 Verwaiste Wahl: schaltet der Manager den gewaehlten Endpunkt ab, zeigt die Zeile „Automatisch“ mit Warnzeichen und Text, die gespeicherte Wahl bleibt in der data.json und gilt wieder, sobald der Endpunkt zurueck ist",
+  "GR2 Verwaiste Wahl: schaltet der Manager den gewaehlten Endpunkt ab, zeigt die Zeile den Grund mit Warnzeichen (strictChoice: keiner springt ein), die gespeicherte Wahl bleibt in der data.json und gilt wieder, sobald der Endpunkt zurueck ist",
   "GR3 Selbst-Abo: meldet der Manager eine Aenderung (Endpunkt entfernt), zeichnet die Zeile neu, auch wenn das Plugin Panel-Neuzeichnung und Modell-Neuladen nicht ausfuehrt",
   "R1 Runden-Zeile laeuft bei ~300 px nicht ueber",
   "R2 Rueckwahl: Klick auf die vorletzte Runde zeigt deren Ergebnis, die Zeile ist aktiv",
@@ -374,7 +374,8 @@ async function pruefePanel(cdp: Cdp): Promise<void> {
   // Frisch gestartete Instanz: erst oeffnen, wenn der Vault-Index die Notiz kennt. Geoeffnet wird ueber den gemeinsamen Helfer
   // (ein neues Blatt per getLeaf(true) blieb am 2026-12-24 mit 1.16.2 leer).
   await pollUntil<{ ok: boolean }>(cdp, `return app.vault.getAbstractFileByPath(${q(NOTE)}) ? { ok: true } : null;`, 15_000, 300);
-  if (!(await openExisting(cdp, NOTE, "source"))) console.log("  Notiz nicht sichtbar geoeffnet (openExisting false)");
+  await cdp.evaluate(`window.__fehler = []; if (!window.__fehlerFang) { window.__fehlerFang = true; const alt = console.error.bind(console); console.error = (...x) => { window.__fehler.push(x.map((y) => String(y?.stack ?? y)).join(" ").slice(0, 600)); alt(...x); }; window.addEventListener("unhandledrejection", (e) => window.__fehler.push("unhandled " + String(e.reason?.stack ?? e.reason).slice(0, 600))); window.addEventListener("error", (e) => window.__fehler.push("error " + String(e.error?.stack ?? e.message).slice(0, 600))); } return { ok: true };`);
+  if (!(await openExisting(cdp, NOTE, "source"))) console.log("  Notiz nicht sichtbar geoeffnet (openExisting false)", JSON.stringify(await cdp.evaluate(`const l = app.workspace.getMostRecentLeaf(app.workspace.rootSplit); return { typ: l?.view.getViewType() ?? null, datei: l?.view.file?.path ?? null, text: (l?.view.containerEl.textContent ?? "").slice(0, 200), aktiv: app.workspace.getActiveFile()?.path ?? null, fehler: window.__fehler };`)));
   await cdp.evaluate(`app.workspace.trigger("active-leaf-change"); return { ok: true };`);
   const klick4 = await waehleQuelle(cdp, 1);
   const line = await pollUntil<{ t: string }>(cdp, `const el = document.querySelector(".lt-source-line"); return el && !el.classList.contains("is-blocked") ? { t: el.textContent } : null;`, 5000, 250);
@@ -506,6 +507,7 @@ async function pruefeNeueNotiz(cdp: Cdp): Promise<void> {
   const name = "C4 Neue Notiz legt die Notiz im Ordner der Einstellung an, Inhalt ist das Ergebnis, sie oeffnet in einem neuen Tab, die Quellnotiz bleibt unberuehrt";
   let angelegt: string | null = null;
   try {
+    const vorab = await schliesseOffeneDialoge(cdp);
     const ok = await laufeTune(cdp);
     const ausgabe = await aktiveAusgabe(cdp);
     if (!ok || ausgabe === null) { nichtGemessen(name, `Lauf vor „New note“ nicht gruen (Status ${(await text(cdp, ".okit-prompt-panel-status")) ?? "?"})`); return; }
@@ -515,7 +517,7 @@ async function pruefeNeueNotiz(cdp: Cdp): Promise<void> {
     const ordner = vor.ordner.replace(/^\/+|\/+$/g, "");
     const soll = `${ordner === "" ? "" : `${ordner}/`}${NOTE.replace(/\.md$/, "")} (tuned).md`;
     const frei = await cdp.evaluate<{ da: boolean; frei: boolean }>(`const b = ${weg("New note")}; return { da: !!b, frei: !!b && !b.disabled };`);
-    if (!frei.frei) { record(name, false, `Knopf „New note“ da=${frei.da}, frei=${frei.frei}`); return; }
+    if (!frei.frei) { record(name, false, `Knopf „New note“ da=${frei.da}, frei=${frei.frei}, Status „${(await text(cdp, ".okit-prompt-panel-status")) ?? "?"}“${vorab}`); return; }
     await clickReal(cdp, weg("New note"));
     const da = await pollUntil<{ inhalt: string; aktiv: string; tabs: number }>(cdp, `
       const f = app.vault.getAbstractFileByPath(${q(soll)});
@@ -533,7 +535,7 @@ async function pruefeNeueNotiz(cdp: Cdp): Promise<void> {
     const quelleNach = (await cdp.evaluate<{ t: string }>(`return { t: await app.vault.read(app.vault.getAbstractFileByPath(${q(NOTE)})) };`)).t;
     const inhaltOk = da.inhalt === ausgabe;
     record(name, inhaltOk && da.tabs === vor.tabs + 1 && quelleNach === vor.quelle,
-      `${soll}: Inhalt ${inhaltOk ? "= Ausgabe der Runde" : `WEICHT AB (${da.inhalt.length} statt ${ausgabe.length} Zeichen)`}, aktiver Tab ${da.aktiv}, Tabs ${vor.tabs} → ${da.tabs}, Quellnotiz ${quelleNach === vor.quelle ? "unveraendert" : "VERAENDERT"}`);
+      `${soll}: Inhalt ${inhaltOk ? "= Ausgabe der Runde" : `WEICHT AB (${da.inhalt.length} statt ${ausgabe.length} Zeichen)`}, aktiver Tab ${da.aktiv}, Tabs ${vor.tabs} → ${da.tabs}, Quellnotiz ${quelleNach === vor.quelle ? "unveraendert" : "VERAENDERT"}${vorab}`);
   } catch (e) {
     nichtGemessen(name, `Messung abgebrochen: ${(e as Error).message}`);
   } finally {
@@ -556,6 +558,7 @@ async function pruefeMarkierungErsetzen(cdp: Cdp): Promise<void> {
   const SATZ = "Could you maybe send the report by Friday?";
   const VORHER = `---\ntype: draft\n---\nErste Zeile bleibt.\n${SATZ}\nLetzte Zeile bleibt.`;
   try {
+    const vorab = await schliesseOffeneDialoge(cdp);
     await cdp.evaluate(`
       const leaf = app.workspace.getLeavesOfType("markdown").find((l) => l.view.file?.path === ${q(NOTE)});
       app.workspace.setActiveLeaf(leaf, { focus: true });
@@ -567,15 +570,16 @@ async function pruefeMarkierungErsetzen(cdp: Cdp): Promise<void> {
     `);
     await waehleQuelle(cdp, 0);
     const bereit = await pollUntil<{ ok: boolean }>(cdp, `const b = ${weg("Replace selection")}; return b ? { ok: true } : null;`, 5000, 250);
-    if (bereit === null) { nichtGemessen(name, `kein Knopf „Replace selection“ nach Markierung und Quelle „Selection“ (Kopf „${(await text(cdp, ".okit-prompt-panel-header")) ?? "?"}“)`); return; }
+    if (bereit === null) { nichtGemessen(name, `kein Knopf „Replace selection“ nach Markierung und Quelle „Selection“ (Kopf „${(await text(cdp, ".okit-prompt-panel-header")) ?? "?"}“)${vorab}`); return; }
     const ok = await laufeTune(cdp);
     const ausgabe = await aktiveAusgabe(cdp);
     if (!ok || ausgabe === null) { nichtGemessen(name, `Lauf auf der Markierung nicht gruen (Status ${(await text(cdp, ".okit-prompt-panel-status")) ?? "?"})`); return; }
     const soll = VORHER.replace(SATZ, ausgabe);
     await clickReal(cdp, weg("Replace selection"));
+    const dialog = await bedienePruefdialog(cdp, "apply");
     const nach = await pollUntil<{ t: string }>(cdp, `const t = app.workspace.getLeavesOfType("markdown").find((l) => l.view.file?.path === ${q(NOTE)}).view.editor.getValue(); return t !== ${q(VORHER)} ? { t } : null;`, 10_000, 250);
     if (nach === null || nach.t !== soll) {
-      record(name, false, nach === null ? `Notiz unveraendert; Status „${(await text(cdp, ".okit-prompt-panel-status")) ?? "?"}“` : `geschrieben, aber nicht nur die Spanne: ${JSON.stringify(nach.t.slice(0, 160))}`);
+      record(name, false, `${nach === null ? `Notiz unveraendert; Status „${(await text(cdp, ".okit-prompt-panel-status")) ?? "?"}“` : `geschrieben, aber nicht nur die Spanne: ${JSON.stringify(nach.t.slice(0, 160))}`}; ${dialog.ist}${vorab}`);
       return;
     }
     // Cmd+Z als echte Taste im Editor (keyDown mit Meta, Befehl „undo“ wie in Chromium auf macOS).
@@ -583,12 +587,41 @@ async function pruefeMarkierungErsetzen(cdp: Cdp): Promise<void> {
     await cdp.send("Input.dispatchKeyEvent", { type: "rawKeyDown", key: "z", code: "KeyZ", windowsVirtualKeyCode: 90, modifiers: 4, commands: ["undo"] });
     await cdp.send("Input.dispatchKeyEvent", { type: "keyUp", key: "z", code: "KeyZ", windowsVirtualKeyCode: 90, modifiers: 4 });
     const zurueck = await pollUntil<{ t: string }>(cdp, `const t = app.workspace.getLeavesOfType("markdown").find((l) => l.view.file?.path === ${q(NOTE)}).view.editor.getValue(); return t === ${q(VORHER)} ? { t } : null;`, 5000, 250);
-    record(name, zurueck !== null, `Spanne ersetzt (${SATZ.length} → ${ausgabe.length} Zeichen, Zeilen davor und danach gleich); Cmd+Z ${zurueck !== null ? "stellt den Text wieder her" : "nahm NICHTS zurueck"}`);
+    record(name, dialog.ok && zurueck !== null, `${dialog.ist}${vorab}; Spanne ersetzt (${SATZ.length} → ${ausgabe.length} Zeichen, Zeilen davor und danach gleich); Cmd+Z ${zurueck !== null ? "stellt den Text wieder her" : "nahm NICHTS zurueck"}`);
   } catch (e) {
     nichtGemessen(name, `Messung abgebrochen: ${(e as Error).message}`);
   } finally {
     await waehleQuelle(cdp, 1).catch(() => "");
   }
+}
+
+/** Dialoge liegen im aktiven Dokument; nach den Einstellungen ist das nicht immer das Hauptfenster (siehe P2). Deshalb in beiden suchen und mit `.click()` bedienen. */
+const DOKS = `const docs = [...new Set([document, typeof activeDocument !== "undefined" ? activeDocument : document])];`;
+
+/** Offene Dialoge schliessen, damit ein haengengebliebener Dialog nicht die folgenden Punkte mit rot macht. Liefert, was offen war (fuer den Detailtext). */
+async function schliesseOffeneDialoge(cdp: Cdp): Promise<string> {
+  const { n } = await cdp.evaluate<{ n: number }>(`${DOKS}
+    const offen = docs.flatMap((d) => [...d.querySelectorAll(".modal-container .modal")]);
+    for (const m of offen) m.querySelector(".modal-close-button")?.click();
+    return { n: offen.length };`);
+  if (n === 0) return "";
+  await pollUntil<{ ok: boolean }>(cdp, `${DOKS} return docs.some((d) => d.querySelector(".modal-container .modal")) || app.plugins.plugins[${q(PLUGIN_ID)}].host.busy() ? null : { ok: true };`, 5000, 200);
+  return ` [vorab ${n} offene(n) Dialog(e) geschlossen]`;
+}
+
+/** Den Dialog „Review changes“ wie ein Nutzer bedienen: `apply` = „Apply all“ (nur wenn alles angenommen ist), `cancel` = „Cancel“. `ok` heisst: Dialog kam, Knopf gedrueckt, Dialog wieder zu. */
+async function bedienePruefdialog(cdp: Cdp, aktion: "apply" | "cancel"): Promise<{ ok: boolean; ist: string }> {
+  const da = await pollUntil<{ knoepfe: string }>(cdp, `${DOKS}
+    for (const d of docs) { const m = d.querySelector(".okit-change-review-modal"); if (m) return { knoepfe: [...m.querySelectorAll(".modal-button-container button")].map((b) => b.textContent.trim() + (b.disabled ? " (gesperrt)" : "")).join(" | ") }; }
+    return null;`, 5000, 200);
+  if (da === null) return { ok: false, ist: "kein Dialog „Review changes“" };
+  const muster = aktion === "apply" ? "^(Apply all|Alles übernehmen)$" : "^(Cancel|Abbrechen)$";
+  const { geklickt } = await cdp.evaluate<{ geklickt: boolean }>(`${DOKS}
+    const b = docs.flatMap((d) => [...d.querySelectorAll(".okit-change-review-modal .modal-button-container button")]).find((x) => new RegExp(${q(muster)}).test(x.textContent.trim()) && !x.disabled);
+    b?.click();
+    return { geklickt: !!b };`);
+  const zu = geklickt && (await pollUntil<{ ok: boolean }>(cdp, `${DOKS} return docs.some((d) => d.querySelector(".okit-change-review-modal")) || app.plugins.plugins[${q(PLUGIN_ID)}].host.busy() ? null : { ok: true };`, 5000, 200)) !== null;
+  return { ok: zu, ist: `Dialog mit „${da.knoepfe}“, ${aktion === "apply" ? "Alles uebernehmen" : "Abbrechen"} ${geklickt ? (zu ? "gedrueckt, Dialog zu" : "gedrueckt, Dialog BLIEB offen") : "NICHT drueckbar"}` };
 }
 
 /** Einen Tune-Lauf ausloesen und auf seinen Endzustand warten. `false` = nicht gruen geworden. */
@@ -711,7 +744,7 @@ async function pruefeGedanken(cdp: Cdp): Promise<void> {
  *  auseinander, und ein vergessener Name faellt nirgends auf: er waere schlicht nicht im
  *  Protokoll, und „nicht gemessen" saehe aus wie „nicht noetig". */
 const C_AUSGAENGE = [
-  "C2 Kopieren freigegeben", "C3 Notiz ersetzen schreibt Body ohne Rueckfrage, Frontmatter bleibt, Schnappschuss liegt im Plugin-Ordner", "C4 Neue Notiz legt die Notiz im Ordner der Einstellung an, Inhalt ist das Ergebnis, sie oeffnet in einem neuen Tab, die Quellnotiz bleibt unberuehrt", "C12 Markierung ersetzen schreibt nur die markierte Spanne, Cmd+Z (echte Taste) im Editor nimmt es zurueck",
+  "C2 Kopieren freigegeben", "C3 Notiz ersetzen fragt mit „Review changes“: Abbrechen schreibt nichts, Alles uebernehmen ersetzt den Body, Frontmatter bleibt, Schnappschuss liegt im Plugin-Ordner", "C4 Neue Notiz legt die Notiz im Ordner der Einstellung an, Inhalt ist das Ergebnis, sie oeffnet in einem neuen Tab, die Quellnotiz bleibt unberuehrt", "C12 Markierung ersetzen schreibt nur die markierte Spanne, Cmd+Z (echte Taste) im Editor nimmt es zurueck",
   "C6 Logbuch anlegen und anhaengen", "C7 Notiz ersetzen lehnt ab, wenn der Body seit dem Lauf geaendert wurde, und nennt den Grund",
   "C8 Gedanken-Block waehrend des Streams",
   "C8b Gedanken-Text waechst waehrend des Streams",
@@ -1136,8 +1169,8 @@ async function pruefeLaufKern(cdp: Cdp): Promise<void> {
       record("C6 Logbuch anlegen und anhaengen", logbuch !== null && kopf, logbuch === null ? `keine Datei ${LOGBOOK_FOLDER}/LingoTuner YYYY-MM.md mit zwei Eintraegen` : `${logbuch.path}: Frontmatter type: lingotuner-log, ${n} Eintraege`);
     }
 
-    // --- C3/C4: die schreibenden Ausgaenge (Kit-Rahmen: kein Bestaetigungsdialog mehr, dafuer ein Schnappschuss vor dem Schreiben) ---
-    const C3 = "C3 Notiz ersetzen schreibt Body ohne Rueckfrage, Frontmatter bleibt, Schnappschuss liegt im Plugin-Ordner";
+    // --- C3/C4: die schreibenden Ausgaenge. Ersetzen fragt zuerst („Review changes“, Einstellung `changeReview`, Vorgabe `before-write`), vor dem Schreiben liegt ein Schnappschuss. Gegenfall zuerst: Abbrechen. ---
+    const C3 = "C3 Notiz ersetzen fragt mit „Review changes“: Abbrechen schreibt nichts, Alles uebernehmen ersetzt den Body, Frontmatter bleibt, Schnappschuss liegt im Plugin-Ordner";
     const schnappschuesse = `
       const wurzel = app.vault.configDir + "/plugins/${PLUGIN_ID}/snapshots";
       const sammle = async (d) => { if (!(await app.vault.adapter.exists(d))) return []; const l = await app.vault.adapter.list(d); let out = [...l.files]; for (const f of l.folders) out = out.concat(await sammle(f)); return out; };
@@ -1146,15 +1179,31 @@ async function pruefeLaufKern(cdp: Cdp): Promise<void> {
     // den aeltesten weg; nach mehreren Laeufen am selben Tag blieb die Zahl gleich (7 → 7, Nachlauf Welle 37), obwohl ein Stand entstanden war (CORE-TEST-21).
     const snapVor = (await cdp.evaluate<{ dateien: string[] }>(schnappschuesse)).dateien;
     const stand = (await cdp.evaluate<{ t: string }>(`return { t: await app.vault.read(app.vault.getAbstractFileByPath(${q(NOTE)})) };`)).t;
+    const ausgabe = (await aktiveAusgabe(cdp)) ?? "";
+    const liesEditor = async (): Promise<string> => (await cdp.evaluate<{ t: string }>(`return { t: app.workspace.getMostRecentLeaf(app.workspace.rootSplit).view.editor.getValue() };`)).t;
+    const vorEditor = await liesEditor();
+    // Gegenfall: Abbrechen schreibt nichts, auch keinen Schnappschuss.
     await clickReal(cdp, `${weg("Replace note")}`);
-    const changed = await pollUntil<{ t: string }>(cdp, `const t = app.workspace.getMostRecentLeaf(app.workspace.rootSplit).view.editor.getValue(); return t !== ${q(stand)} ? { t } : null;`, 10_000, 250);
-    const dialog = (await count(cdp, ".modal-container .modal")) > 0;
+    const abbruch = await bedienePruefdialog(cdp, "cancel");
+    await new Promise((r) => setTimeout(r, 500));
+    const nachAbbruch = await liesEditor();
+    const dateiNachAbbruch = (await cdp.evaluate<{ t: string }>(`return { t: await app.vault.read(app.vault.getAbstractFileByPath(${q(NOTE)})) };`)).t;
+    const snapAbbruch = (await cdp.evaluate<{ dateien: string[] }>(schnappschuesse)).dateien.filter((f) => !snapVor.includes(f));
+    const abbruchOk = abbruch.ok && nachAbbruch === vorEditor && dateiNachAbbruch === stand && snapAbbruch.length === 0;
+    await schliesseOffeneDialoge(cdp);
+    // Uebernehmen.
+    await clickReal(cdp, `${weg("Replace note")}`);
+    const uebernahme = await bedienePruefdialog(cdp, "apply");
+    const changed = await pollUntil<{ t: string }>(cdp, `const t = app.workspace.getMostRecentLeaf(app.workspace.rootSplit).view.editor.getValue(); return t !== ${q(vorEditor)} ? { t } : null;`, 10_000, 250);
     const snapNach = (await cdp.evaluate<{ dateien: string[] }>(schnappschuesse)).dateien;
     const snapNeu = snapNach.filter((f) => !snapVor.includes(f));
-    record(C3, changed !== null && changed.t.startsWith("---\ntype: draft\n---") && !dialog && snapNeu.length === 1,
-      changed !== null ? `Body ersetzt, Frontmatter ${changed.t.startsWith("---\ntype: draft\n---") ? "steht" : "WEG"}, Dialog ${dialog ? "OFFEN" : "keiner"}, Schnappschuesse ${snapVor.length} → ${snapNach.length}, neu: ${snapNeu.length === 0 ? "keiner" : snapNeu.map((f) => f.split("/").slice(-2).join("/")).join(", ")}`
-                       : `Notiz unveraendert; Statuszeile „${(await text(cdp, ".okit-prompt-panel-status")) ?? "?"}“, Dialog ${dialog ? "offen" : "keiner"}`);
-    if (dialog) await cdp.evaluate(`document.querySelectorAll(".modal-container .modal-close-button").forEach((b) => b.click()); return { ok: true };`);
+    const bodyOk = changed !== null && ausgabe !== "" && changed.t.includes(ausgabe);
+    const frontOk = changed !== null && changed.t.startsWith("---\ntype: draft\n---");
+    record(C3, abbruchOk && uebernahme.ok && bodyOk && frontOk && snapNeu.length === 1,
+      `Abbrechen: ${abbruch.ist}, Notiz ${nachAbbruch === vorEditor && dateiNachAbbruch === stand ? "unveraendert" : "VERAENDERT"}, neue Schnappschuesse ${snapAbbruch.length} · Uebernehmen: ${uebernahme.ist}, `
+      + (changed === null ? `Notiz unveraendert, Statuszeile „${(await text(cdp, ".okit-prompt-panel-status")) ?? "?"}“` : `Body ${bodyOk ? "= Ausgabe" : "NICHT die Ausgabe"}, Frontmatter ${frontOk ? "steht" : "WEG"}`)
+      + `, Schnappschuesse ${snapVor.length} → ${snapNach.length}, neu: ${snapNeu.length === 0 ? "keiner" : snapNeu.map((f) => f.split("/").slice(-2).join("/")).join(", ")}`);
+    await schliesseOffeneDialoge(cdp);
 
     await pruefeNeueNotiz(cdp);
     await pruefeMarkierungErsetzen(cdp);
@@ -1961,13 +2010,25 @@ interface KodaKnopf { da: number; sichtbar: number }
 interface KodaAufruf { from: string; text: string; paths?: string[] }
 const KODA_KLICK = `[...document.querySelectorAll(".okit-koda-handoff")].find((b) => b.getBoundingClientRect().width > 0)?.click(); await new Promise((r) => setTimeout(r, 800)); return window.__kodaAufrufe ?? [];`;
 
-/** Die Runden verwerfen wie ein Nutzer (Knopf, dann Rueckfrage bestaetigen). Ohne Runden geschieht nichts. */
-async function verwerfeRunden(cdp: Cdp): Promise<void> {
-  if ((await count(cdp, ".okit-prompt-panel-discard")) === 0 || (await cdp.evaluate<{ n: number }>(`return { n: ${SITZUNG}.rounds.rounds.length };`)).n === 0) return;
+/** Die Runden verwerfen wie ein Nutzer (Knopf, dann Rueckfrage bestaetigen). Ohne Runden geschieht nichts. Die Rueckfrage oeffnet im aktiven Dokument (nach Abschnitt G nicht immer
+ *  das Hauptfenster, siehe P2): gesucht in beiden, ein schon vorher offener Dialog zaehlt nicht. Liefert die Zahl der Runden danach und was geschah (Detailtext). */
+async function verwerfeRunden(cdp: Cdp): Promise<{ runden: number; ist: string }> {
+  const zahl = async (): Promise<number> => (await cdp.evaluate<{ n: number }>(`return { n: ${SITZUNG}.rounds.rounds.length };`)).n;
+  const vorher = await zahl();
+  if (vorher === 0) return { runden: 0, ist: "keine Runde" };
+  if ((await count(cdp, ".okit-prompt-panel-discard")) === 0) return { runden: vorher, ist: "kein Knopf „Discard“" };
+  await cdp.evaluate(`${DOKS} window.__ltAlteDialoge = new Set(docs.flatMap((d) => [...d.querySelectorAll(".modal-container .modal")])); return { ok: true };`);
   await clickReal(cdp, `document.querySelector(".okit-prompt-panel-discard")`);
-  const frage = await pollUntil<{ ok: boolean }>(cdp, `return [...document.querySelectorAll(".modal-button-container button")].some((b) => /^(Discard|Verwerfen)$/.test(b.textContent.trim())) ? { ok: true } : null;`, 5000, 200);
-  if (frage !== null) await clickReal(cdp, `[...document.querySelectorAll(".modal-button-container button")].find((b) => /^(Discard|Verwerfen)$/.test(b.textContent.trim()))`);
+  const frage = await pollUntil<{ haupt: boolean }>(cdp, `${DOKS}
+    for (const d of docs) for (const m of d.querySelectorAll(".modal-container .modal")) {
+      if (window.__ltAlteDialoge.has(m)) continue;
+      const b = [...m.querySelectorAll(".modal-button-container button")].find((x) => /^(Discard|Verwerfen)$/.test(x.textContent.trim()));
+      if (b) { b.click(); return { haupt: d === document }; }
+    }
+    return null;`, 5000, 200);
   await pollUntil<{ ok: boolean }>(cdp, `return ${SITZUNG}.rounds.rounds.length === 0 ? { ok: true } : null;`, 5000, 200);
+  await cdp.evaluate(`delete window.__ltAlteDialoge; return { ok: true };`);
+  return { runden: await zahl(), ist: frage === null ? "keine Rueckfrage gefunden" : `Rueckfrage bestaetigt (${frage.haupt ? "Hauptfenster" : "aktives Fenster"})` };
 }
 
 async function pruefeKoda(cdp: Cdp): Promise<void> {
@@ -2020,9 +2081,9 @@ async function pruefeKoda(cdp: Cdp): Promise<void> {
     record(K3, aufrufe.length === 1 && a?.from === "LingoTuner" && a.text.includes(EINGABE) && a.text.includes(AUSGABE) && anfragen() === davor,
       `${aufrufe.length} Aufruf(e), von „${a?.from ?? ""}“, Text „${(a?.text ?? "").slice(0, 160)}“, neue Anfragen am Stub ${anfragen() - davor}`);
 
-    await verwerfeRunden(cdp);
+    const verworfen = await verwerfeRunden(cdp);
     const weg = await cdp.evaluate<KodaKnopf>(`return ${KODA_KNOPF};`);
-    record(K4, mit.sichtbar === 1 && weg.sichtbar === 0, `vorher sichtbar ${mit.sichtbar}, danach ${weg.sichtbar}`);
+    record(K4, mit.sichtbar === 1 && verworfen.runden === 0 && weg.sichtbar === 0, `vorher sichtbar ${mit.sichtbar}, danach ${weg.sichtbar} (im DOM ${weg.da}); ${verworfen.ist}, Runden danach ${verworfen.runden}`);
   } catch (e) {
     for (const n of [K1, K2, K3, K4]) if (!aufgezeichnet(n)) nichtGemessen(n, `Messung abgebrochen: ${(e as Error).message}`);
   } finally {
@@ -2658,7 +2719,7 @@ async function pruefeModellzeile(cdp: Cdp): Promise<void> {
     "ML2 Modellzeile: der Wechsel wirkt, die naechste Anfrage am Endpunkt traegt das gewaehlte Modell",
     "ML3 Modellzeile: die Denk-Steuerung steht IN der Zeile, nicht in der Lauf-Zeile",
     "ML4 Modellzeile: waehrend eines Laufs gesperrt, danach wieder frei",
-    "ML5 Modellzeile: ein Modellwechsel ersetzt weder Auftragsfeld noch Bedienteile; ein Quellenwechsel zeichnet die Bedienteile neu, das Auftragsfeld bleibt",
+    "ML5 Modellzeile: Modellwechsel und Quellenwechsel zeichnen die Bedienteile neu, das Auftragsfeld bleibt dasselbe samt Text, der Quelltext bleibt",
     "ML7 Modellzeile im Seitenleisten-Panel (unter 340 px Zeilenbreite): die Denkstufe ist auf ihr Zeichen gefaltet und der Modellname bleibt lesbar (Kit 0.77.1)",
   ] as const;
   const A = "smoke-zeile-a", B = "smoke-zeile-b";
@@ -2735,8 +2796,8 @@ async function pruefeModellzeile(cdp: Cdp): Promise<void> {
     record(N4, ok4 && !davor.gesperrt && !davor.neuLaden && !!w && w.gesperrt && w.neuLaden && !danach.gesperrt && !danach.neuLaden,
       `gesperrt (Dropdown/Neu laden): davor ${davor.gesperrt}/${davor.neuLaden} (Gegenprobe: frei), waehrend ${w ? `${w.gesperrt}/${w.neuLaden}` : "nicht gemessen"}, danach ${danach.gesperrt}/${danach.neuLaden}`);
 
-    // ML5 — Marken an Auftragsfeld (Rahmen) und Bedienteilen (Station 3): ein Modellwechsel laesst beide stehen; ein Quellenwechsel aendert die Sitzung,
-    // der Rahmen zeichnet die Bedienteile neu (Marke weg, Gegenprobe), das Auftragsfeld ersetzt er nie (Garantie „Eingaben gehen nie verloren“).
+    // ML5 — Marken an Auftragsfeld (Rahmen) und Bedienteilen (Station 3). Ein Modellwechsel zeichnet die Bedienteile neu (Kit: kontextabhaengige Hinweise folgen dem Modell), ein Quellenwechsel ebenso;
+    // das Auftragsfeld ersetzt der Rahmen nie, und die getippten Texte bleiben (Garantie „Eingaben gehen nie verloren“).
     // Erst auf Ruhe warten: eine noch ausstehende, entprellte Mitschrift der Auswahl (`selectionchange` ruft `refreshControls`) zeichnet die Bedienteile neu und
     // zaehlte sonst als Folge des Modellwechsels (ML5 wackelte, Welle 40). Ruhe heisst: dieselben Bedienteile ueber 500 ms.
     await cdp.evaluate(`
@@ -2748,20 +2809,26 @@ async function pruefeModellzeile(cdp: Cdp): Promise<void> {
       }
       return { ok: true };
     `);
-    await cdp.evaluate(`document.querySelector(".okit-prompt-panel-input").__w37 = 1; document.querySelector(".lt-controls").__w37 = 1; return { ok: true };`);
+    const marke = `document.querySelector(".okit-prompt-panel-input").__w37 = 1; document.querySelector(".lt-controls").__w37 = 1; return { ok: true };`;
+    const marken = `return { feld: document.querySelector(".okit-prompt-panel-input")?.__w37 === 1, teile: document.querySelector(".lt-controls")?.__w37 === 1, anzahl: document.querySelectorAll(".lt-controls").length, auftrag: document.querySelector(".okit-prompt-panel-input")?.value ?? null, quelltext: document.querySelector(".lt-freetext")?.value ?? null, wert: document.querySelector(".okit-model-bar select").value };`;
+    type Marken = { feld: boolean; teile: boolean; anzahl: number; auftrag: string | null; quelltext: string | null; wert: string };
+    await cdp.evaluate(marke);
+    const vorModell = await cdp.evaluate<Marken>(marken);
     await cdp.evaluate(`
       const sel = document.querySelector(".okit-model-bar select");
       sel.value = ${q(A)};
       sel.dispatchEvent(new Event("change", { bubbles: true }));
-      await new Promise((r) => setTimeout(r, 400));
       return { ok: true };
     `);
-    const marken = `return { feld: document.querySelector(".okit-prompt-panel-input")?.__w37 === 1, teile: document.querySelector(".lt-controls")?.__w37 === 1, wert: document.querySelector(".okit-model-bar select").value };`;
-    const nachModell = await cdp.evaluate<{ feld: boolean; teile: boolean; wert: string }>(marken);
+    await pollUntil<{ ok: boolean }>(cdp, `return document.querySelector(".lt-controls")?.__w37 === 1 ? null : { ok: true };`, 5000, 150);
+    const nachModell = await cdp.evaluate<Marken>(marken);
+    await cdp.evaluate(marke);
     await waehleQuelle(cdp, 1);
-    const nachQuelle = await cdp.evaluate<{ feld: boolean; teile: boolean; wert: string }>(marken);
-    record(N5, nachModell.feld && nachModell.teile && nachModell.wert === A && nachQuelle.feld && !nachQuelle.teile,
-      `nach dem Modellwechsel: Auftragsfeld ${nachModell.feld ? "dasselbe" : "ERSETZT"}, Bedienteile ${nachModell.teile ? "dieselben" : "NEU GEZEICHNET"}, Dropdown „${nachModell.wert}“; nach dem Quellenwechsel: Auftragsfeld ${nachQuelle.feld ? "dasselbe" : "ERSETZT"}, Bedienteile ${nachQuelle.teile ? "dieselben (Gegenprobe erwartet neu)" : "neu gezeichnet"}`);
+    const nachQuelle = await cdp.evaluate<Marken>(marken);
+    record(N5, vorModell.wert !== A && !!vorModell.auftrag && !!vorModell.quelltext
+      && nachModell.wert === A && nachModell.feld && !nachModell.teile && nachModell.anzahl === 1 && nachModell.auftrag === vorModell.auftrag && nachModell.quelltext === vorModell.quelltext
+      && nachQuelle.feld && !nachQuelle.teile && nachQuelle.auftrag === vorModell.auftrag,
+      `Dropdown „${vorModell.wert}“ → „${nachModell.wert}“; nach dem Modellwechsel: Auftragsfeld ${nachModell.feld ? "dasselbe" : "ERSETZT"}, Auftrag „${nachModell.auftrag ?? "fehlt"}“, Quelltext „${nachModell.quelltext ?? "fehlt"}“ (vorher „${vorModell.auftrag ?? "fehlt"}“ / „${vorModell.quelltext ?? "fehlt"}“), Bedienteile ${nachModell.teile ? "NICHT neu gezeichnet" : "neu gezeichnet"} (${nachModell.anzahl}×); nach dem Quellenwechsel: Auftragsfeld ${nachQuelle.feld ? "dasselbe" : "ERSETZT"}, Bedienteile ${nachQuelle.teile ? "NICHT neu gezeichnet" : "neu gezeichnet"}`);
 
     // ML7 — die Seitenleiste auf 300 px (Panel 277 bis 328 px breit): unter 340 px Zeilenbreite faltet die Denkstufe auf ihr Zeichen (Kit 0.77.1, vorher 260), der Modellname behaelt den Platz.
     // Lesbar heisst: der ganze gewaehlte Name passt in den Text-Platz des Dropdowns (Canvas-Breite gegen Innenbreite); Gegenprobe ist der Pin 0.76.1 (Schwelle 260): dort bleibt die Stufenwahl breit.
@@ -2840,7 +2907,7 @@ async function pruefeGruppen(cdp: Cdp): Promise<void> {
   console.log("\nGR · Modellzeile mit Gruppen je Endpunkt (Fake-Manager)");
   const [N1, N2, N3] = [
     "GR1 Modellzeile mit Gruppen (obsidian-kit 0.89.0, Fake-Manager mit drei Endpunkten): ohne Manager keine Gruppe, mit Manager eine Gruppe je Endpunkt (der unerreichbare mit gesperrtem Hinweis), die Wahl unter dem zweiten Endpunkt bindet Endpunkt UND Modell",
-    "GR2 Verwaiste Wahl: schaltet der Manager den gewaehlten Endpunkt ab, zeigt die Zeile „Automatisch“ mit Warnzeichen und Text, die gespeicherte Wahl bleibt in der data.json und gilt wieder, sobald der Endpunkt zurueck ist",
+    "GR2 Verwaiste Wahl: schaltet der Manager den gewaehlten Endpunkt ab, zeigt die Zeile den Grund mit Warnzeichen (strictChoice: keiner springt ein), die gespeicherte Wahl bleibt in der data.json und gilt wieder, sobald der Endpunkt zurueck ist",
     "GR3 Selbst-Abo: meldet der Manager eine Aenderung (Endpunkt entfernt), zeichnet die Zeile neu, auch wenn das Plugin Panel-Neuzeichnung und Modell-Neuladen nicht ausfuehrt",
   ] as const;
   const PLG = `app.plugins.plugins[${q(PLUGIN_ID)}]`;
@@ -2904,14 +2971,17 @@ async function pruefeGruppen(cdp: Cdp): Promise<void> {
       const a1 = await fakeManagerAendere(cdp, { enabled: { zwei: false } });
       if ("fehler" in a1) throw new Error(a1.fehler);
       await neuAufloesen();
-      const w = await warte(`z.warn && z.wert === "" && /Automatic|Automatisch/i.test(z.text)`, 10_000);
+      // strictChoice: keiner springt ein. Die Zeile haelt die Wahl als gewaehlten Eintrag, dessen Text der Grund ist.
+      const w = await warte(`z.warn && z.wert !== "" && /zwei.*(switched off|abgeschaltet)/i.test(z.text)`, 10_000);
       const waehrend = await gespeicherteWahl();
+      // Ohne den Ist-Stand der Zeile und der Verbindung ist ein rotes GR2 nicht zuzuordnen.
+      const ist = await cdp.evaluate<{ wert?: string; text?: string; optionen: string[]; warn: boolean; kind: string | null; grund: string | null; verbunden: boolean; aktiv: string | null }>(`const p = ${PLG}; const s = document.querySelector(".okit-model-bar-select"); const w = document.querySelector(".okit-model-bar-warn"); const src = p.llm.source(); return { wert: s?.value, text: s?.selectedOptions[0]?.textContent, optionen: s ? [...s.options].map((o) => o.textContent) : [], warn: !!w && !w.classList.contains("is-hidden"), kind: src.kind ?? null, grund: src.reason ?? null, verbunden: !!src.config, aktiv: p.llm.activeEndpointId() ?? null };`);
       await fakeManagerAendere(cdp, { enabled: { zwei: true } });
       await neuAufloesen();
       const zurueck = await warte(`z.text === "z-zwei" && !z.warn`, 10_000);
-      if (w === null) record(N2, false, `nach dem Abschalten von „zwei“ zeigte die Zeile kein Warnzeichen mit „Automatisch“ (vorher gezeigt „${vorWaise.text}“, Warnzeichen ${String(vorWaise.warn)}) · data.json ${JSON.stringify(waehrend)}`);
-      else record(N2, !vorWaise.warn && /switched off|abgeschaltet/i.test(w.warnText) && /zwei/.test(w.warnText) && JSON.stringify(waehrend) === JSON.stringify({ endpointId: "zwei", model: "z-zwei" }) && zurueck !== null,
-        `vorher „${vorWaise.text}“ ohne Warnzeichen · abgeschaltet: gezeigt „${w.text}“, Warnzeichen „${w.warnText}“, data.json ${JSON.stringify(waehrend)} · wieder an: ${zurueck === null ? "Wahl NICHT zurueck" : `gezeigt „${zurueck.text}“, ohne Warnzeichen`}`);
+      if (w === null) record(N2, false, `nach dem Abschalten von „zwei“ zeigte die Zeile nicht den Grund mit Warnzeichen (vorher gezeigt „${vorWaise.text}“, Warnzeichen ${String(vorWaise.warn)}) · data.json ${JSON.stringify(waehrend)} · IST ${JSON.stringify(ist)}`);
+      else record(N2, !vorWaise.warn && !ist.verbunden && /switched off|abgeschaltet/i.test(w.warnText) && /zwei/.test(w.warnText) && JSON.stringify(waehrend) === JSON.stringify({ endpointId: "zwei", model: "z-zwei" }) && zurueck !== null,
+        `vorher „${vorWaise.text}“ ohne Warnzeichen · abgeschaltet: gezeigt „${w.text}“, Warnzeichen „${w.warnText}“, Verbindung ${ist.verbunden ? `SPRANG EIN (${ist.aktiv ?? "?"})` : `ohne Endpunkt (${ist.grund ?? "?"})`}, data.json ${JSON.stringify(waehrend)} · wieder an: ${zurueck === null ? "Wahl NICHT zurueck" : `gezeigt „${zurueck.text}“, ohne Warnzeichen`}`);
     }
 
     // GR3
