@@ -374,6 +374,9 @@ async function regler(cdp: Cdp): Promise<Rect> {
 
 // --- Mobil -----------------------------------------------------------------
 
+/** Derselbe Wortlaut, „No worries if not!“ auf eigener Zeile: sonst ist die Zeile davor breiter als der lesbare Ausschnitt. */
+const bitteMobil = (): string => bitte().text.replace("? No", "?\nNo");
+
 /** Panel am Telefon, Quelle „Text field“: kein Schreiben in eine Datei. */
 async function panelMobil(cdp: Cdp, mitText: boolean): Promise<void> {
   await frisch(cdp);
@@ -385,8 +388,8 @@ async function panelMobil(cdp: Cdp, mitText: boolean): Promise<void> {
   if (!mitText) return;
   await klickAuf(cdp, `document.querySelector(".lt-panel .lt-freetext")`, "Textfeld");
   await cdp.evaluate(`document.querySelector(".lt-panel .lt-freetext").select(); return true;`);
-  await cdp.send("Input.insertText", { text: bitte().text });
-  await warte(cdp, `document.querySelector(".lt-panel .lt-freetext")?.value === ${q(bitte().text)} && !${SEND}?.disabled`, "der Text steht nicht im Feld");
+  await cdp.send("Input.insertText", { text: bitteMobil() });
+  await warte(cdp, `document.querySelector(".lt-panel .lt-freetext")?.value === ${q(bitteMobil())} && !${SEND}?.disabled`, "der Text steht nicht im Feld");
   await cdp.evaluate(`document.activeElement?.blur?.(); return true;`);
   await sleep(500);
 }
@@ -409,7 +412,7 @@ async function ergebnisMobil(cdp: Cdp): Promise<Rect> {
     await cdp.evaluate(`${SEND}?.scrollIntoView({ block: "center" }); return true;`);
     await sleep(400);
     await senden(cdp);
-    const { text } = await fertig(cdp, bitte().text);
+    const { text } = await fertig(cdp, bitteMobil());
     if (!/^(Hi |Hello )?Sam,\s*\n/.test(text)) throw new ModellDaneben("die Anrede steht nicht auf einer eigenen Zeile, die Antwort waere breiter als der lesbare Ausschnitt");
     await cdp.evaluate(`document.querySelector(".lt-panel .okit-prompt-panel-preview")?.scrollIntoView({ block: "start" }); return true;`);
     await sleep(600);
