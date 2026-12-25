@@ -39,9 +39,8 @@ const VIEW_TYPE = "lingotuner-panel";
 const NOTE = "Draft reply to Sam.md";
 const FIXTURE = "docs/images/fixture/listing/notes";
 const OUT_DIR = "out/listing";
-/** Haeufiges Android-Mass, schmaler als bei den Schwester-Plugins, dazu Obsidians Textgroesse 20 statt 16: nur so bricht der Satz um und steht in den Hochbildern ganz im Ausschnitt (16,7 × Schriftgrad). */
-const TELEFON: Rect = { x: 0, y: 0, width: 360, height: 800 };
-const TEXTGROESSE_MOBIL = 20;
+/** iPhone mit Anzeigezoom „Groesserer Text“ (320 × 693 Punkte), schmaler als bei den Schwester-Plugins: Panelschrift hat hier 15 px, und in den Hochbildern sind davon hoechstens 250 CSS-Pixel Breite lesbar. */
+const TELEFON: Rect = { x: 0, y: 0, width: 320, height: 693 };
 const LEISTE = 340;
 /** Notiz und Seitenleiste zusammen, CSS-Pixel. Hoeher als 317 fiele 13-px-Schrift im Clip unter 26 px (clipwerk, Referenz Plugin-Stuecke). */
 const SEQUENZ = { name: "klartext", breite: 830, hoehe: 316, dichte: 3 };
@@ -288,12 +287,12 @@ async function fertig(cdp: Cdp, original: string): Promise<{ text: string; ms: n
   return { text: stand.text, ms };
 }
 
-async function mitAnlaeufen<T>(name: string, lauf: () => Promise<T>): Promise<T> {
+async function mitAnlaeufen<T>(name: string, lauf: () => Promise<T>, hoechstens = ANLAEUFE): Promise<T> {
   for (let n = 1; ; n++) {
     try {
       return await lauf();
     } catch (e) {
-      if (!(e instanceof ModellDaneben) || n >= ANLAEUFE) throw e;
+      if (!(e instanceof ModellDaneben) || n >= hoechstens) throw e;
       sag(`      · ${name}, Anlauf ${n}: ${e.message}`);
     }
   }
@@ -400,6 +399,7 @@ async function textMobil(cdp: Cdp): Promise<Rect> {
   return TELEFON;
 }
 
+/** Dieselbe Antwort kommt mal in einer Zeile, mal mit eigener Zeile fuer die Anrede wie in der Vorlage; nur die zweite Form steht im Hochbild ganz im Ausschnitt. */
 async function ergebnisMobil(cdp: Cdp): Promise<Rect> {
   return mitAnlaeufen("ergebnis-mobil", async () => {
     await panelMobil(cdp, true);
@@ -409,12 +409,13 @@ async function ergebnisMobil(cdp: Cdp): Promise<Rect> {
     await cdp.evaluate(`${SEND}?.scrollIntoView({ block: "center" }); return true;`);
     await sleep(400);
     await senden(cdp);
-    await fertig(cdp, bitte().text);
+    const { text } = await fertig(cdp, bitte().text);
+    if (!/^(Hi |Hello )?Sam,\s*\n/.test(text)) throw new ModellDaneben("die Anrede steht nicht auf einer eigenen Zeile, die Antwort waere breiter als der lesbare Ausschnitt");
     await cdp.evaluate(`document.querySelector(".lt-panel .okit-prompt-panel-preview")?.scrollIntoView({ block: "start" }); return true;`);
     await sleep(600);
     await ganzIm(cdp, TELEFON, [`document.querySelector(".lt-panel .lt-result")`]);
     return TELEFON;
-  });
+  }, 10);
 }
 
 async function reglerMobil(cdp: Cdp): Promise<Rect> {
@@ -623,7 +624,7 @@ async function main(): Promise<void> {
           mobil = true;
           cdp = await mobilEin(cdp, haenge, { dichte: DICHTE_MOBIL, breite: TELEFON.width, hoehe: TELEFON.height });
           await bereit(cdp);
-          await cdp.evaluate(`app.vault.setConfig("nativeMenus", false); app.vault.setConfig("baseFontSize", ${TEXTGROESSE_MOBIL}); app.updateFontSize(); return true;`);
+          await cdp.evaluate(`app.vault.setConfig("nativeMenus", false); return true;`);
         }
         const motiv: Motiv<Cdp> = {
           name, mobil: v.mobil, hauptstelle: v.hauptstelle,
