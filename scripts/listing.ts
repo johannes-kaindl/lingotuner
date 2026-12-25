@@ -199,13 +199,32 @@ async function panelDa(cdp: Cdp): Promise<void> {
   await sleep(500);
 }
 
+/**
+ * Wie `bereichSetzen`; ist der Bildschirm zu niedrig (macOS macht kein Fenster hoeher als die freie Flaeche), gibt die Geraeteemulation die Flaeche
+ * vor, ohne Mobil-Modus und mit der Dichte des Bildschirms.
+ */
+async function bereich(cdp: Cdp, breite: number, hoehe: number, o: { umfang?: "mit-leiste" } = {}): Promise<Rect> {
+  await cdp.send("Emulation.clearDeviceMetricsOverride");
+  try {
+    return await bereichSetzen(cdp, breite, hoehe, o);
+  } catch (e) {
+    const zuFlach = /bereichSetzen: (\d+) × (\d+) statt/.exec((e as Error).message);
+    if (!zuFlach || Math.abs(Number(zuFlach[1]) - breite) > 2 || Number(zuFlach[2]) >= hoehe) throw e;
+    const f = await cdp.evaluate<{ w: number; h: number }>("return { w: window.innerWidth, h: window.innerHeight };");
+    await cdp.send("Emulation.setDeviceMetricsOverride", { width: f.w, height: f.h + hoehe - Number(zuFlach[2]), deviceScaleFactor: 0, mobile: false });
+    await sleep(600);
+    spur(`Flaeche ${breite} × ${hoehe} emuliert, der Bildschirm ist niedriger`);
+    return bereichSetzen(cdp, breite, hoehe, o);
+  }
+}
+
 /** Notiz mit markierter Bitte, Panel in der rechten Leiste; `box` ist der Ausschnitt ueber beide. */
 async function notizMitPanel(cdp: Cdp, breite: number, hoehe: number): Promise<Rect> {
   await notizOeffnen(cdp);
   await cdp.evaluate(`app.commands.executeCommandById(${q(`${PLUGIN_ID}:open-panel`)}); return true;`);
   await panelDa(cdp);
   await cdp.evaluate(`app.workspace.rightSplit.setSize(${LEISTE}); await new Promise((r) => setTimeout(r, 500)); return true;`);
-  const box = await bereichSetzen(cdp, breite, hoehe, { umfang: "mit-leiste" });
+  const box = await bereich(cdp, breite, hoehe, { umfang: "mit-leiste" });
   await notizOeffnenBehalten(cdp);
   await markieren(cdp);
   await warte(cdp, `document.querySelector(".lt-panel .lt-source-line")?.textContent.includes("Draft reply to Sam") && !${SEND}?.disabled`, "das Panel hat die Markierung nicht");
@@ -328,7 +347,7 @@ async function nurNotiz(cdp: Cdp, texte: string[]): Promise<Rect> {
   spur("nur die Notiz zeigen");
   await cdp.evaluate(`document.querySelectorAll(".notice").forEach((n) => n.remove()); app.workspace.detachLeavesOfType(${q(VIEW_TYPE)}); app.workspace.rightSplit.collapse(); return true;`);
   await sleep(500);
-  const box = await bereichSetzen(cdp, ...BLATT_NOTIZ);
+  const box = await bereich(cdp, ...BLATT_NOTIZ);
   await cdp.evaluate(`const ed = app.workspace.activeEditor?.editor; ed?.setCursor({ line: 0, ch: 0 }); document.activeElement?.blur?.(); return true;`);
   await zeigerWeg(cdp);
   await sleep(600);
