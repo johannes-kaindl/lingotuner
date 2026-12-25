@@ -8,3 +8,5 @@ data.json
 .gui-smoke.mjs
 .superpowers/
 .shots.mjs
+.listing.mjs
+out/

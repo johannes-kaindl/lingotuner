@@ -39,6 +39,33 @@ python3 ~/.claude/hooks/obsidian-cdp-lock.py release
 npm run shots:check                                 # readme_lint, muss „keine Befunde" melden
 ```
 
+## Store listing
+
+The pictures for the Obsidian store and the README clip are composed in clipwerk from recordings of this repo, made by `scripts/listing.ts` (`npm run listing`). It does not touch the images above. The output (`out/listing/`) is not tracked; next to each picture lies a JSON file with its size, the font size of the main spot, commit, versions and date.
+
+State: default theme in dark. Desktop with three image pixels per CSS pixel; phone in Obsidian's mobile emulation, 440 × 956, four image pixels per CSS pixel. The emulation is not the device.
+
+The answers are real, there is no stub: `qwen/qwen4-35b-a3b` in LM Studio. The address comes only from `LISTING_LLM_ZIEL`. The driver forwards it through two loopback ports (CORS proxy, then a plain TCP forwarder), checks before every picture that the name of the model machine is nowhere in the window, and aborts if the model is not loaded. It never loads or unloads a model. The example note is `fixture/listing/notes/Draft reply to Sam.md`; the staging vault is rebuilt at the end.
+
+| Recording | Must show |
+|---|---|
+| `ergebnis` | Note and panel after a run with **Maximum clarity**: preview and **Replace selection**. |
+| `nachher` | The note alone after **Replace selection** and **Apply all**; the file on disk holds the new text. |
+| `vorher` | The same note alone before the run. |
+| `regler` | Preset **Collegial** with the four dials. |
+| `ergebnis-mobil`, `text-mobil` | Phone, source **Text field**: the answer, and the pasted text. No file is written. |
+| `regler-mobil` | The dials on the phone. |
+| `klartext/` | Sequence: request selected, click **Maximum clarity**, scroll, click **Tune**, stream, result. `sequenz.json` records the measured wait in `herkunft.wartezeit_ms`. |
+
+A run counts only if the answer is shorter than the request, still names Sam, the report and Friday, and is not cut off; otherwise the driver tries up to three times and then fails without a picture.
+
+```bash
+npm run build && npm run shots -- --setup
+export LISTING_LLM_ZIEL=http://<machine>:<port>
+npm run listing -- --probe                          # the same request three times, answer and duration; without Obsidian
+npm run listing -- --port <port>                    # everything; --only klartext,regler for a selection
+```
+
 ## Status
 
 Settings neu aufgenommen am 2026-12-11 (Welle 46, Obsidian 1.15.1, Zweitinstanz über `messlauf.sh`), angesehen. Das Rezept öffnet die Einstellungen über den Dach-Baustein `oeffnePluginEinstellungen` und bricht ab, wenn ein Bild unter 15 000 Byte bleibt (das alte Rezept lieferte seit der Kit-Übersicht ein schwarzes Bild und meldete Erfolg).
