@@ -43,7 +43,7 @@ npm run shots:check                                 # readme_lint, muss „keine
 
 The pictures for the Obsidian store and the README clip are composed in clipwerk from recordings of this repo, made by `scripts/listing.ts` (`npm run listing`). It does not touch the images above. The output (`out/listing/`) is not tracked; next to each picture lies a JSON file with its size, the font size of the main spot, commit, versions and date.
 
-State: default theme in dark. Desktop with three image pixels per CSS pixel; phone in Obsidian's mobile emulation, 440 × 956, four image pixels per CSS pixel. The emulation is not the device.
+State: default theme in dark. Desktop with three image pixels per CSS pixel; phone in Obsidian's mobile emulation, 360 × 800 (narrow, so a sentence wraps inside the readable crop), four image pixels per CSS pixel. The emulation is not the device.
 
 The answers are real, there is no stub: `qwen/qwen4-35b-a3b` in LM Studio. The address comes only from `LISTING_LLM_ZIEL`. The driver forwards it through two loopback ports (CORS proxy, then a plain TCP forwarder), checks before every picture that the name of the model machine is nowhere in the window, and aborts if the model is not loaded. It never loads or unloads a model. The example note is `fixture/listing/notes/Draft reply to Sam.md`; the staging vault is rebuilt at the end.
 

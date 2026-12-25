@@ -39,8 +39,8 @@ const VIEW_TYPE = "lingotuner-panel";
 const NOTE = "Draft reply to Sam.md";
 const FIXTURE = "docs/images/fixture/listing/notes";
 const OUT_DIR = "out/listing";
-/** iPhone Pro Max, wie bei den Schwester-Plugins. */
-const TELEFON: Rect = { x: 0, y: 0, width: 440, height: 956 };
+/** Haeufiges Android-Mass, schmaler als bei den Schwester-Plugins: nur so bricht der Satz um und steht in den Hochbildern ganz im Ausschnitt (rund 250 CSS-Pixel). */
+const TELEFON: Rect = { x: 0, y: 0, width: 360, height: 800 };
 const LEISTE = 340;
 /** Notiz und Seitenleiste zusammen, CSS-Pixel. Hoeher als 317 fiele 13-px-Schrift im Clip unter 26 px (clipwerk, Referenz Plugin-Stuecke). */
 const SEQUENZ = { name: "klartext", breite: 830, hoehe: 316, dichte: 3 };
