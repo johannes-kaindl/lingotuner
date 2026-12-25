@@ -402,7 +402,7 @@ async function textMobil(cdp: Cdp): Promise<Rect> {
   return TELEFON;
 }
 
-/** Dieselbe Antwort kommt mal in einer Zeile, mal mit eigener Zeile fuer die Anrede wie in der Vorlage; nur die zweite Form steht im Hochbild ganz im Ausschnitt. */
+/** Dieselbe Antwort kommt mal in einer Zeile, mal mit eigener Zeile fuer die Anrede wie in der Vorlage; nur die zweite Form steht im Hochbild ganz im Ausschnitt. Verlangt ist auch „please“, damit Hoch- und Querbilder dieselbe Bitte zeigen (Abnahme 2026-12-25). */
 async function ergebnisMobil(cdp: Cdp): Promise<Rect> {
   return mitAnlaeufen("ergebnis-mobil", async () => {
     await panelMobil(cdp, true);
@@ -414,6 +414,7 @@ async function ergebnisMobil(cdp: Cdp): Promise<Rect> {
     await senden(cdp);
     const { text } = await fertig(cdp, bitteMobil());
     if (!/^(Hi |Hello )?Sam,\s*\n/.test(text)) throw new ModellDaneben("die Anrede steht nicht auf einer eigenen Zeile, die Antwort waere breiter als der lesbare Ausschnitt");
+    if (!/\bplease\b/i.test(text)) throw new ModellDaneben("in der Antwort fehlt „please“, die Querbilder zeigen es");
     await cdp.evaluate(`document.querySelector(".lt-panel .okit-prompt-panel-preview")?.scrollIntoView({ block: "start" }); return true;`);
     await sleep(600);
     await ganzIm(cdp, TELEFON, [`document.querySelector(".lt-panel .lt-result")`]);
