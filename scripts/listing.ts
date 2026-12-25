@@ -39,8 +39,9 @@ const VIEW_TYPE = "lingotuner-panel";
 const NOTE = "Draft reply to Sam.md";
 const FIXTURE = "docs/images/fixture/listing/notes";
 const OUT_DIR = "out/listing";
-/** Haeufiges Android-Mass, schmaler als bei den Schwester-Plugins: nur so bricht der Satz um und steht in den Hochbildern ganz im Ausschnitt (rund 250 CSS-Pixel). */
+/** Haeufiges Android-Mass, schmaler als bei den Schwester-Plugins, dazu Obsidians Textgroesse 20 statt 16: nur so bricht der Satz um und steht in den Hochbildern ganz im Ausschnitt (16,7 × Schriftgrad). */
 const TELEFON: Rect = { x: 0, y: 0, width: 360, height: 800 };
+const TEXTGROESSE_MOBIL = 20;
 const LEISTE = 340;
 /** Notiz und Seitenleiste zusammen, CSS-Pixel. Hoeher als 317 fiele 13-px-Schrift im Clip unter 26 px (clipwerk, Referenz Plugin-Stuecke). */
 const SEQUENZ = { name: "klartext", breite: 830, hoehe: 316, dichte: 3 };
@@ -622,7 +623,7 @@ async function main(): Promise<void> {
           mobil = true;
           cdp = await mobilEin(cdp, haenge, { dichte: DICHTE_MOBIL, breite: TELEFON.width, hoehe: TELEFON.height });
           await bereit(cdp);
-          await cdp.evaluate(`app.vault.setConfig("nativeMenus", false); return true;`);
+          await cdp.evaluate(`app.vault.setConfig("nativeMenus", false); app.vault.setConfig("baseFontSize", ${TEXTGROESSE_MOBIL}); app.updateFontSize(); return true;`);
         }
         const motiv: Motiv<Cdp> = {
           name, mobil: v.mobil, hauptstelle: v.hauptstelle,
