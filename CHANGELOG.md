@@ -4,6 +4,24 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Changed
+
+- On phones and tablets, a request with an API key now only works if the server allows requests from the app (CORS). Servers without an API key are not affected.
+- If the plugin is turned off or updated while the panel still holds results you have not written to a note, a notice says how many. Results you only copied count too.
+- If you give a note the name of a deleted note, the versions of the deleted one stay in **Versions of this file** and are marked “probably an earlier file of this name”.
+
+### Fixed
+
+- **Versions of this file** keeps its list when you rename or move a note in Obsidian while the plugin is on. Before, the earlier versions stayed under the old name.
+- The **System prompt** field shows your saved prompt when you open the **Style** page again. Before, it could show the old text, and the next keystroke replaced your prompt with it.
+- A setting you change while settings from another device arrive through sync is no longer set back to the older value.
+- With the history on, a run is saved even if the disk refuses the file name made from the text in the **Note** field. The entry then has date and time as its file name.
+
+### Security
+
+- With an API key, the model list and the connection test no longer follow a redirect to another host, port or protocol; enter the final address instead. Before, the key could be sent on to the new address. On phones and tablets, a request with an API key now follows no redirect at all.
+- More kinds of credentials are replaced by placeholders before your text goes to the model or into the history: `Authorization: Basic` headers, `api_key` and `client_secret` fields, and passwords after `curl -u` or `--password`. They are recognised by their form, so a short value or one without a digit can still go through.
+
 ## [0.22.0] — 2026-12-24
 
 ### Added
