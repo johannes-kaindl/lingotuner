@@ -11,18 +11,18 @@ Skill `readme-shots` (global). Treiber `scripts/shots.ts`, Brücke importiert au
 
 ## Das Modell ist eine Attrappe
 
-Der Treiber startet auf Port 1236 den zentralen LLM-Stub (`tools/obsidian-cdp/llm-stub.ts`), der einen festen, redaktionell gewählten Text streamt (Modellname `qwen3.8-27b`, ein Name mit erkannter Familie, damit die Modellzeile die Denkstufe zeigt wie bei einem echten Modell). Die Bilder zeigen dadurch immer dasselbe Ergebnis, unabhängig davon, was auf dem Rechner geladen ist; der echte LM-Studio-Port 1234 bleibt unberührt. Endpunkt und Modell setzt der Treiber selbst und stellt sie am Ende zurück (`http://127.0.0.1:1234`, Modell leer, Regler neutral).
+Der Treiber startet auf Port 1236 den zentralen LLM-Stub (`tools/obsidian-cdp/llm-stub.ts`), der einen festen, redaktionell gewählten Text streamt (Modellname `qwen3.8-27b`, ein Name mit erkannter Familie, damit die Modellzeile die Denkstufe zeigt wie bei einem echten Modell). Die Bilder (nicht der Clip) zeigen dadurch immer dasselbe Ergebnis, unabhängig davon, was auf dem Rechner geladen ist; der echte LM-Studio-Port 1234 bleibt unberührt. Endpunkt und Modell setzt der Treiber selbst und stellt sie am Ende zurück (`http://127.0.0.1:1234`, Modell leer, Regler neutral).
 
 ## Bildvertrag
 
 | Datei | Klasse | referenziert von | muss zeigen |
 |---|---|---|---|
-| `hero.png` | hero | README.md, README.de.md (Kopf) | Das ganze Fenster: Notiz „Draft reply to Sam" im Editor, rechts das LingoTuner-Panel auf dem Kit-Rahmen: Ziel „Selection in Draft reply to Sam“ mit „New“, die Modellzeile (Modellname, Gehirn-Symbol, Denkstufe „○“, Neu laden), „Tune again from source“, Quelle „Selection: 175 characters in Draft reply to Sam“, Preset „Maximum clarity" aktiv, vier Regler am linken Anschlag mit ihren Stufennamen, leere Anmerkung, „Tune“, Status „Done“, „Preview of round 1“ mit Kopierknopf und dem gerenderten Ergebnis, darunter die Wege „Replace selection“, „New note“, „Discard“ |
+| `hero-clip.webp` | hero-video | README.md, README.de.md (Kopf, Unterschrift darunter) | Der README-Clip aus clipwerk (`plugins/lingotuner`, gebaut mit `bin/plugin-stueck lingotuner`) aus der Aufnahme `klartext/` (§ Store listing; aufgenommen bei Commit `efb11b9`, LingoTuner 0.22.1, Obsidian 1.16.2): Preset „Maximum clarity“ wählen, „Tune“ drücken, der umgeschriebene Text steht neben dem Original. Jede Handlung wird vorher angesagt, der Rest des Fensters ist abgedunkelt. Echtes Modell, keine Attrappe. 11,5 s, 1280 px breit, animiertes WebP, eingebettet mit `width="800"`. Entsteht nicht mit `npm run shots`, wird von Hand kopiert |
 | `rounds.png` | feature | README.md, README.de.md (Usage) | Dasselbe Fenster nach zwei Runden, das Panel ans Ende gerollt (es ist höher als das Fenster, und die feste Fußzeile deckte sonst die Liste ab): Regler, „Tune“, „Done“, „Preview of round 2“ mit dem nachgeschärften Ergebnis und die Liste „Rounds" mit „Round 1 · no note“ (from source) und der aktiven „Round 2 · Keep the …“ (refined from round 1), darunter die Wege. Aufgenommen in der Standardbreite der Seitenleiste (300 px) |
 | `settings.png` | feature | README.md, README.de.md (Configuration) | Die Gruppe „Connection“ der Einstellungsseite, von der Überschrift bis zum Ende der Gruppe: Endpunkt-Zeile mit grünem Haken, Modell und „active — this one is used“, das Feld für einen weiteren Endpunkt, die Knöpfe „LM Studio“, „Ollama“, „Test connection“, darunter „Request“ (zugeklappt, eingerückt). Keine Warnzeile |
 | `dials.png` | detail | README.md, README.de.md (Usage) | Nur das Panel vom Ziel bis zum Knopf „Tune“, vor dem ersten Lauf: Preset „Collegial" aktiv, die vier Regler auf verschiedenen Stufen mit ihren Stufennamen („somewhat more direct", „unchanged“, „somewhat warmer", „unchanged“), leere Anmerkung, die Modellzeile mit Modellname und Denkstufe „○“ |
 
-Kein GIF: der Stream ist das einzige bewegte Ereignis, und ein Standbild des Ergebnisses trägt die Aussage.
+Bewegt ist nur der Clip am Kopf (seit 2026-12-25, vorher `hero.png`); die übrigen Bilder bleiben Standbilder.
 
 ## Beispieldaten
 
@@ -31,17 +31,17 @@ Alles generisch und englisch: ein Mail-Entwurf an „Sam" (`docs/images/fixture/
 ## Reproduktionsrezept
 
 ```bash
-python3 ~/.claude/hooks/obsidian-cdp-lock.py acquire --label lingotuner --intent "shots.ts --only hero" --exclusive focus --port <port> --ttl 300
+python3 ~/.claude/hooks/obsidian-cdp-lock.py acquire --label lingotuner --intent "shots.ts --only rounds" --exclusive focus --port <port> --ttl 300
 npm run build && npm run shots -- --setup           # Vault lingotuner-shots aus dem Fixture
 # Zweitinstanz mit Vault + englischer Oberfläche auf <port> starten, dann je Motiv:
-npm run shots -- --port <port> --only hero          # hero | rounds | dials | settings
+npm run shots -- --port <port> --only rounds        # rounds | dials | settings
 python3 ~/.claude/hooks/obsidian-cdp-lock.py release
 npm run shots:check                                 # readme_lint, muss „keine Befunde" melden
 ```
 
 ## Store listing
 
-The pictures for the Obsidian store and the README clip are composed in clipwerk from recordings of this repo, made by `scripts/listing.ts` (`npm run listing`). It does not touch the images above. The output (`out/listing/`) is not tracked; next to each picture lies a JSON file with its size, the font size of the main spot, commit, versions and date.
+The pictures for the Obsidian store and the README clip are composed in clipwerk from recordings of this repo, made by `scripts/listing.ts` (`npm run listing`). It does not touch the images above; the finished clip is copied to `hero-clip.webp` by hand. The output (`out/listing/`) is not tracked; next to each picture lies a JSON file with its size, the font size of the main spot, commit, versions and date.
 
 State: default theme in dark. Desktop with three image pixels per CSS pixel; phone in Obsidian's mobile emulation, 320 × 693 (an iPhone with display zoom; narrow, so a sentence wraps inside the readable crop), four image pixels per CSS pixel. The emulation is not the device.
 
@@ -57,7 +57,7 @@ The answers are real, there is no stub: `qwen/qwen4-35b-a3b` in LM Studio. The a
 | `regler-mobil` | The dials on the phone. |
 | `klartext/` | Sequence: request selected, click **Maximum clarity**, scroll, click **Tune**, stream, result. `sequenz.json` records the measured wait in `herkunft.wartezeit_ms`. |
 
-A run counts only if the answer is shorter than the request, still names Sam, the report and Friday, and is not cut off; otherwise the driver tries up to three times and then fails without a picture.
+A run counts only if the answer is shorter than the request, still names Sam, the report and Friday, and is not cut off; for `ergebnis-mobil` it must also say "please" and put the salutation on its own line. Otherwise the driver tries again (up to three times, `ergebnis-mobil` up to ten) and then fails without a picture.
 
 ```bash
 npm run build && npm run shots -- --setup

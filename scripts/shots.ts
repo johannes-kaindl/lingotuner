@@ -9,7 +9,7 @@
  * # Zweitinstanz wie im Kopf von scripts/gui-smoke.ts (eigenes Profil, eigener Port), Vault
  * # lingotuner-shots und englische Oberflaeche (obsidian.json language UND localStorage language = "en", dann Neustart),
  * # Lock fuer den Port halten, dann:
- * npm run shots -- --port 9325 [--only hero] [--out docs/images]
+ * npm run shots -- --port 9325 [--only rounds] [--out docs/images]
  * ```
  *
  * Der Vault heisst `lingotuner-shots` (nicht `lingotuner`): der GUI-Smoke baut seinen Vault aus
@@ -205,17 +205,6 @@ async function ganzesFenster(ws: Cdp): Promise<Buffer> {
 }
 
 const MOTIVE: Motiv[] = [
-  {
-    name: "hero", datei: "hero.png", thumb: false,
-    nimm: async (ws, fake) => {
-      fake.setAnswer(ANSWERS.clarity);
-      await panelZustand(ws);
-      await oeffneMitMarkierung(ws);
-      await waehlePreset(ws, "Maximum clarity");
-      await tune(ws, 0);
-      return ganzesFenster(ws);
-    },
-  },
   {
     name: "rounds", datei: "rounds.png", thumb: false,
     nimm: async (ws, fake) => {

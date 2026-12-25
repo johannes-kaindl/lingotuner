@@ -8,7 +8,9 @@
 
 Neurodivergente und neurotypische Kommunikationsstile unterscheiden sich entlang einiger gut beschriebener Dimensionen: wie direkt eine Bitte ausgesprochen wird, wie viel Kontext ausformuliert ist, wie viel soziale Rahmung den Inhalt umgibt und wie wörtlich die Sprache ist. LingoTuner dolmetscht zwischen diesen Stilen. Text markieren, vier Regler stellen, bei Bedarf eine Anmerkung dazuschreiben — ein lokales Modell schreibt den Text um: dieselbe Information, anderer Stil. Ein Panel in der Seitenleiste trägt die Quelle, die vier Regler, das Anmerkungsfeld, die Modellzeile, die streamende Antwort, die Runden und die Wege, das Ergebnis zurückzuschreiben.
 
-<p align="center"><img src="https://raw.githubusercontent.com/johannes-kaindl/lingotuner/main/docs/images/hero.png" width="820" alt="Obsidian mit der Notiz Draft reply to Sam im Editor und dem LingoTuner-Panel rechts (Oberfläche englisch aufgenommen): Ziel Selection in Draft reply to Sam, die Modellzeile, die Quelle Selection: 175 characters, das Preset Maximum clarity mit vier Reglern am linken Anschlag, die gerenderte Vorschau von Runde 1 mit Could you send me the report by Friday? und darunter die Knöpfe Replace selection, New note und Discard"></p>
+<p align="center"><img src="https://raw.githubusercontent.com/johannes-kaindl/lingotuner/main/docs/images/hero-clip.webp" width="800" alt="Die Notiz Draft reply to Sam neben dem LingoTuner-Panel (Oberfläche englisch aufgenommen): Das Preset Maximum clarity wird gewählt, Tune gedrückt, und aus einer langen, vorsichtigen Bitte um einen Bericht wird: Sam, please send the report by Friday."></p>
+
+<p align="center">Eine Vorlage wählen, „Tune“ drücken, und der umgeschriebene Text steht neben dem Original. Die Antwort kommt von einem lokalen Modell (qwen4-35b-a3b); die 0,9 Sekunden nach „Tune“ sind echt, die übrigen Pausen sind zum Lesen geschnitten.</p>
 
 ## Was es tut
 

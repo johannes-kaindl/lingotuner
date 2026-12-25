@@ -8,7 +8,9 @@
 
 Neurodivergent and neurotypical communication styles differ along a few well-described dimensions: how direct a request is, how much context is spelled out, how much social framing surrounds the content, and how literal the language is. LingoTuner is an interpreter between those styles. Select a text, set four dials, add a note if you like, and a local model rewrites the text — same information, different style. A sidebar panel next to your note holds the source, the four sliders, the note field, the model line, the streamed answer, the rounds and the ways to write the result back.
 
-<p align="center"><img src="https://raw.githubusercontent.com/johannes-kaindl/lingotuner/main/docs/images/hero.png" width="820" alt="Obsidian with the note Draft reply to Sam in the editor and the LingoTuner panel on the right: the target Selection in Draft reply to Sam, the model line, the source line Selection: 175 characters, the preset Maximum clarity with four dials at the left end, the rendered preview of round 1 reading Could you send me the report by Friday?, and the buttons Replace selection, New note and Discard below"></p>
+<p align="center"><img src="https://raw.githubusercontent.com/johannes-kaindl/lingotuner/main/docs/images/hero-clip.webp" width="800" alt="The note Draft reply to Sam next to the LingoTuner panel: the preset Maximum clarity is chosen, Tune is pressed, and a long, hedged request for a report becomes: Sam, please send the report by Friday."></p>
+
+<p align="center">Pick a preset, press Tune, and the rewritten text appears next to the original. The answer comes from a local model (qwen4-35b-a3b); the 0.9 seconds after Tune are real, the other pauses are edited for reading.</p>
 
 ## What it does
 
