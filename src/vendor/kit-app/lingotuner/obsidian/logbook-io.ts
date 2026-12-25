@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.164.6, src/apps/lingotuner/obsidian/logbook-io.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.168.0, src/apps/lingotuner/obsidian/logbook-io.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 import { normalizePath, type App } from "obsidian";
 import { appendOrCreateNote } from "../../../kit-obsidian/append-or-create-note";
 import { LOGBOOK_FRONTMATTER, logbookPath, renderLogEntry, type LogEntry } from "../core/logbook";

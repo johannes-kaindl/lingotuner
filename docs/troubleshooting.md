@@ -31,7 +31,7 @@ Each entry starts with what you see — the wording is the plugin's own English 
 
 > The server is reachable, but the stream was blocked by the browser (CORS). In LM Studio enable CORS in the server settings; for Ollama set OLLAMA_ORIGINS=app://obsidian.md.
 
-**Cause:** the result is streamed from the origin `app://obsidian.md`, and a server can answer a plain request while refusing that origin. The connection test passes, the stream does not. The plugin then retries once without streaming, and you only see this message when that request fails as well.
+**Cause:** the result is streamed from the origin `app://obsidian.md`, and a server can answer a plain request while refusing that origin. The connection test passes, the stream does not. The plugin then retries once without streaming, and you only see this message when that request fails as well. On a phone or tablet with an API key there is no way around CORS: the connection test and both attempts fail.
 
 **Fix:** in LM Studio switch on CORS in the server settings, or start it with `lms server start --bind 0.0.0.0 --cors`. For Ollama set `OLLAMA_ORIGINS=app://obsidian.md` and restart it.
 

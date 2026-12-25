@@ -1,10 +1,10 @@
 {
   "sources": {
     "obsidian-kit": {
-      "ref": "0.164.6"
+      "ref": "0.168.0"
     },
     "code-kit": {
-      "ref": "0.140.0"
+      "ref": "0.145.0"
     }
   },
   "targets": [
@@ -109,7 +109,8 @@
         "run-exclusive",
         "chat-history",
         "json-value",
-        "chat-archive"
+        "chat-archive",
+        "data-url"
       ]
     },
     {
@@ -256,7 +257,8 @@
         "setting-status",
         "number-setting",
         "chat-archive-dialog",
-        "chat-archive-css"
+        "chat-archive-css",
+        "trash-path"
       ],
       "rewrite": [
         [

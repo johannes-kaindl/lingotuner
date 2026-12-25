@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.164.6, src/apps/lingotuner/obsidian/overrides-io.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.168.0, src/apps/lingotuner/obsidian/overrides-io.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 import { normalizePath, type App } from "obsidian";
 import type { OverrideReader, OverrideWriter } from "../core/examples/overrides";
 import { ensureDir } from "../../../kit/ensure-dir";
@@ -16,6 +16,7 @@ export function vaultOverrideReader(app: App): OverrideReader {
 
 export function vaultOverrideWriter(app: App): OverrideWriter {
   return {
+    // `getAbstractFileByPath`: Belegungsprobe, auch ein Ordner belegt den Namen (`getFileByPath` sähe ihn nicht).
     exists: (path) => Promise.resolve(app.vault.getAbstractFileByPath(normalizePath(path)) !== null),
     // Nie überschreiben (Kit `createExclusive`). Belegt heißt Fehler, wie ein vorhandenes `exists`.
     async write(path, content) {

@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.164.6, src/apps/lingotuner/obsidian/app.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.168.0, src/apps/lingotuner/obsidian/app.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // LingoTuner — der Ablauf (Welle 41, gehoben aus lingotuner@0.18.0 `src/main.ts`): Einstellungen, Verbindung, Panel, Befehle, Einstellungs-Tab und der EINE Ausführungspfad (`tune`) für Panel und Anbieter-API.
 // Unterschiede zum Träger, mit Grund: die Mitschrift der Auswahl ist der Kit-Baustein `watchSelection`; die Hilfe-Zeile trägt die Kit-Texte; der Name der Quellnotiz kommt aus code-kit `splitFileName`.
 import { splitFileName } from "../../../kit/rel-path";
@@ -49,6 +49,7 @@ import { LingoTunerSettingTab } from "./settings-tab";
 import { LingoTunerView, PANEL_ICON, VIEW_TYPE_LINGOTUNER, type LingoPanelHost } from "./view";
 import { createInNoteReview } from "../../../kit-obsidian/in-note-review";
 import { registerCriticReview } from "../../../kit-obsidian/critic-review-view";
+import { followSnapshotRenames } from "../../../kit-obsidian/file-snapshot";
 
 /** Name fuer eine neue Notiz ohne Quellnotiz (Textfeld-Lauf) — Spec 4.7 „Datum bei Textfeld".
  *  Doppelpunkte gehen in Dateinamen nicht, deshalb `HH-mm`. Gebraucht vom Weg „Neue Notiz“. */
@@ -228,6 +229,7 @@ export class LingotunerApp {
     // Mitschrift der Auswahl: ein Klick ins Panel nimmt dem Editor den Fokus — dann ist es zu spaet. Die Mitschrift gilt dem EDITOR: Cursorbewegungen in Textfeld oder Anmerkung zaehlen nicht
     // (`ignoreInside`; ein `refresh()` darauf zog das Feld unter dem Cursor weg, Fehler 1a).
     watchSelection(this.plugin, () => { this.captureAndOffer(); }, { ignoreInside: ".lt-panel" });
+    followSnapshotRenames(this.plugin);
     this.plugin.registerEvent(this.app.workspace.on("active-leaf-change", () => { this.captureAndOffer(); }));
 
     this.plugin.addRibbonIcon(PANEL_ICON, t("ribbon"), () => { void this.activatePanel(); });

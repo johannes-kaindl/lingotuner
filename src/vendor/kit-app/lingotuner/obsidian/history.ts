@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.164.6, src/apps/lingotuner/obsidian/history.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.168.0, src/apps/lingotuner/obsidian/history.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Der Auftrags-Verlauf von LingoTuner (Kit `prompt-history`): jeder gelungene Lauf des Panels liegt als `.json` im Vault, ein Knopf im Fenster holt Anmerkung oder Ergebnis zurück. Aufbewahrung 0 (Vorgabe) heißt aus.
 // Zusatzdaten je Eintrag: Regler, Eingabetext und Quellname. Die Eingabe ist der Ausgangsstand, gegen den „Notiz“/„Markierung ersetzen“ prüft (`rootInput`): ein zurückgeholtes Ergebnis überschreibt nur den Text, aus dem es entstand.
 import type { App } from "obsidian";
