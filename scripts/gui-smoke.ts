@@ -3350,8 +3350,7 @@ async function pruefeCmdEnter(cdp: Cdp): Promise<void> {
     await cdp.evaluate(`
       const q = document.querySelector(".lt-freetext");
       if (q) { q.value = ""; q.dispatchEvent(new Event("input", { bubbles: true })); }
-      const s = document.querySelector(".okit-prompt-panel-status");
-      if (s) s.textContent = "";
+      app.plugins.plugins[${q(PLUGIN_ID)}].host.setStatus("idle", "");
       delete window.__ltTaste;
       return { ok: true };
     `).catch(() => null);
