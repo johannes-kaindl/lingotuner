@@ -131,7 +131,7 @@ const PUNKTE = [
   "K1 Antworttext im Panel ist markierbar (userSelect: text)",
   "K2 Modellprofil des Managers gilt fuer die Anfrage (temperature und max_tokens am Draht)",
   "K3 Abfrage aus der Antwort bleibt in der neuen Notiz Text",
-  "K4 Cmd+Enter im Panel startet den Lauf (echte Taste, nur macOS)",
+  "K4 Cmd+Enter im Panel kommt am Feld an und sendet (echte Taste, nur macOS)",
   "K5 API-Schluessel bleibt bei seinem Server: nach geaenderter Adresse geht er nicht an den neuen",
   "K6 Die Zeile nennt den anderen Server; „Use it here too“ gibt den Schluessel dort frei",
   "M1 Settings zeigen den Manager statt der lokalen Liste",
@@ -3317,14 +3317,55 @@ Danach.`)});
   }
 }
 
+/** K4 — Cmd+Enter im Auftragsfeld. Laeuft vor allen anderen Panel-Punkten: Nach den spaeteren Abschnitten kommt die Taste auch ohne den Fix
+ *  an (gemessen 2026-12-30 an 0.22.1), und der Punkt maesse nichts. Alle Regler stehen neutral und das Feld ist leer: Senden meldet „nichts zu
+ *  tun“ und legt keine Runde an. Gezaehlt wird ausserdem, ob das `keydown` das Feld erreicht. */
+async function pruefeCmdEnter(cdp: Cdp): Promise<void> {
+  const K4 = "K4 Cmd+Enter im Panel kommt am Feld an und sendet (echte Taste, nur macOS)";
+  if (process.platform !== "darwin") { bilanz.skipped(K4, "Cmd+Enter ist nur am Mac gemessen"); return; }
+  console.log("\nK · Cmd+Enter");
+  const FELD = `document.querySelector(".okit-prompt-panel-input")`;
+  try {
+    await waehleQuelle(cdp, 2);
+    await cdp.evaluate(`
+      const q = document.querySelector(".lt-freetext");
+      q.value = "Could you maybe send the report by Friday?";
+      q.dispatchEvent(new Event("input", { bubbles: true }));
+      const i = ${FELD};
+      i.value = "";
+      i.dispatchEvent(new Event("input", { bubbles: true }));
+      window.__ltTaste = 0;
+      i.addEventListener("keydown", (e) => { if (e.key === "Enter") window.__ltTaste += 1; }, { capture: true });
+      return { ok: true };
+    `);
+    await clickReal(cdp, FELD);
+    const taste = { modifiers: 4, key: "Enter", code: "Enter", windowsVirtualKeyCode: 13, nativeVirtualKeyCode: 13 };
+    for (const type of ["rawKeyDown", "keyUp"]) await cdp.send("Input.dispatchKeyEvent", { type, ...taste });
+    await new Promise((r) => setTimeout(r, 2000));
+    const r = await cdp.evaluate<{ n: number; t: string }>(`return { n: window.__ltTaste, t: document.querySelector(".okit-prompt-panel-status")?.textContent ?? "" };`);
+    record(K4, r.n === 1 && /nothing to change|nichts zu/i.test(r.t), `keydown am Feld: ${r.n}, Statuszeile „${r.t}“`);
+  } catch (e) {
+    nichtGemessen(K4, `Messung abgebrochen: ${(e as Error).message}`);
+  } finally {
+    await cdp.evaluate(`
+      const q = document.querySelector(".lt-freetext");
+      if (q) { q.value = ""; q.dispatchEvent(new Event("input", { bubbles: true })); }
+      const s = document.querySelector(".okit-prompt-panel-status");
+      if (s) s.textContent = "";
+      delete window.__ltTaste;
+      return { ok: true };
+    `).catch(() => null);
+    await waehleQuelle(cdp, 1).catch(() => "");
+  }
+}
+
 /** K — Verhalten aus dem gehobenen Kit, das an 0.22.1 rot ist. Eigener Stub je Lauf, K2 ueber den zentralen Fake-Manager. */
 async function pruefeStandKit(cdp: Cdp): Promise<void> {
-  console.log("\nK · Markieren, Modellprofil, Abfragen als Text, Cmd+Enter");
-  const [K1, K2, K3, K4] = [
+  console.log("\nK · Markieren, Modellprofil, Abfragen als Text");
+  const [K1, K2, K3] = [
     "K1 Antworttext im Panel ist markierbar (userSelect: text)",
     "K2 Modellprofil des Managers gilt fuer die Anfrage (temperature und max_tokens am Draht)",
     "K3 Abfrage aus der Antwort bleibt in der neuen Notiz Text",
-    "K4 Cmd+Enter im Panel startet den Lauf (echte Taste, nur macOS)",
   ] as const;
   const P = `app.plugins.plugins[${q(PLUGIN_ID)}]`;
   const antwort = "Bitte schick den Bericht bis Freitag.\n\n```dataview\nLIST\n```";
@@ -3379,27 +3420,6 @@ async function pruefeStandKit(cdp: Cdp): Promise<void> {
         if (f) await app.vault.delete(f);
         return { ok: true };
       `);
-    });
-    if (process.platform !== "darwin") bilanz.skipped(K4, "Cmd+Enter ist nur am Mac gemessen");
-    else await gemessen(K4, async () => {
-      // Obsidian haelt Cmd+Enter nur an, wenn ein Editor aktiv ist (Befehl „Link in neuem Tab oeffnen“). Ohne Notiz daneben kaeme die Taste
-      // auch ohne den Fix an, und der Punkt maesse nichts.
-      await cdp.evaluate(`
-        const leaf = app.workspace.getLeaf(false);
-        await leaf.openFile(app.vault.getAbstractFileByPath(${q(NOTE)}));
-        await leaf.view.setState({ ...leaf.view.getState(), mode: "source" }, { history: false });
-        app.workspace.setActiveLeaf(leaf, { focus: true });
-        leaf.view.editor.focus();
-        return { ok: true };
-      `);
-      await vorbereite();
-      stub.loescheMitschnitt();
-      await clickReal(cdp, `document.querySelector(".okit-prompt-panel-input")`);
-      const taste = { modifiers: 4, key: "Enter", code: "Enter", windowsVirtualKeyCode: 13, nativeVirtualKeyCode: 13 };
-      for (const type of ["rawKeyDown", "keyUp"]) await cdp.send("Input.dispatchKeyEvent", { type, ...taste });
-      await new Promise((r) => setTimeout(r, 3000));
-      const n = stub.anfragen().filter((a) => a.route === "chat").length;
-      record(K4, n === 1, `${n} Anfrage(n) am Stub nach Cmd+Enter`);
     });
     await gemessen(K2, async () => {
       await installFakeManager(cdp, stub.url);
@@ -3541,6 +3561,7 @@ async function main(): Promise<void> {
     requireEigenerBuild(join(v.basePath, v.configDir, "plugins", PLUGIN_ID, "main.js"), join(REPO_ROOT, "main.js"), (m) => warnungen.push(m));
 
     await pruefeGrundlage(cdp, v.name);
+    await pruefeCmdEnter(cdp);
     await pruefePanel(cdp);
     await pruefeLauf(cdp);
     await pruefeManager(cdp, port);

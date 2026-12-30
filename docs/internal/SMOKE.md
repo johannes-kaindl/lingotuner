@@ -346,7 +346,7 @@ Seit dem Verbindungs-Tausch (Kit 0.51.2, `createLlmConnection`) schwärzt der Ch
 
 ### K1–K6 — Verhalten aus dem gehobenen Kit (seit 2026-12-30)
 
-K1 Antworttext markierbar, K2 Modellprofil des Managers, K3 Abfrage bleibt in der neuen Notiz Text, K4 Cmd+Enter (nur macOS), K5 API-Schlüssel geht nach geänderter Adresse nicht an den neuen Server, K6 die Zeile nennt das und „Use it here too“ gibt ihn frei. K1–K6 sind an 0.22.1 rot.
+K1 Antworttext markierbar, K2 Modellprofil des Managers, K3 Abfrage bleibt in der neuen Notiz Text, K4 Cmd+Enter (nur macOS; läuft vor den anderen Panel-Punkten, weil die Taste nach ihnen auch ohne den Fix ankommt), K5 API-Schlüssel geht nach geänderter Adresse nicht an den neuen Server, K6 die Zeile nennt das und „Use it here too“ gibt ihn frei. K1–K6 sind an 0.22.1 rot.
 
 ## Bewusst übersprungene Punkte
 
