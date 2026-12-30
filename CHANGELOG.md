@@ -4,6 +4,8 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+## [0.23.0] — 2026-12-30
+
 ### Added
 
 - With an LLM Endpoint Manager that has model profiles, the profile of the chosen model applies to requests: sampling values, temperature, thinking level and answer length. Your own values under **Request** come first.
