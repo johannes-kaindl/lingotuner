@@ -4,6 +4,32 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Added
+
+- With an LLM Endpoint Manager that has model profiles, the profile of the chosen model applies to requests: sampling values, temperature, thinking level and answer length. Your own values under **Request** come first.
+- The list of rounds and the preview name the model that answered.
+
+### Changed
+
+- If the settings file is there but cannot be read, LingoTuner no longer starts with default settings. A notice names the file and offers **Start over with default settings**.
+
+### Fixed
+
+- The text of an answer in the sidebar can be selected and copied.
+- **Replace selection**, **Replace note**, the logbook and restoring a version count as done only when the change is saved. If that cannot be confirmed, a message says so.
+- Writing into a note that is open no longer lets Obsidian save the old text over the change, and no longer loses text typed meanwhile.
+- A note that is not saved as UTF-8 is no longer changed.
+- A text cut in the middle of an emoji no longer makes the request fail with HTTP 400.
+- Cmd+Enter on the Mac sends the request from the panel.
+- In a German interface, the reason of a failed request is a German sentence.
+- Settings are less often lost when they change on two devices or cannot be saved; a notice says when a save did not reach the file.
+
+### Security
+
+- Queries and commands of other plugins that come with an answer stay text in your notes, in the logbook and in notes saved from past requests. Those that already stood in your note stay as they are.
+- Error messages no longer repeat a server address as typed, and a request with a key is only sent to `http` or `https` addresses.
+- While the LLM Endpoint Manager waits for its settings, nothing is sent to another endpoint in its place.
+
 ## [0.22.1] — 2026-12-25
 
 ### Changed

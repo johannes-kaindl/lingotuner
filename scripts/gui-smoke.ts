@@ -128,6 +128,10 @@ const PUNKTE = [
   "P1 Lauf ueberlebt das Schliessen des Panels: Statusleiste zeigt den Lauf, nach dem Wiederoeffnen steht das Ergebnis als Runde",
   "P2 Schliessen mit offener Runde fragt nach; Behalten laesst die Runde stehen",
   "P3 Befehl „Start tuning“ oeffnet das geschlossene Panel und startet den Lauf auf der Markierung",
+  "K1 Antworttext im Panel ist markierbar (userSelect: text)",
+  "K2 Modellprofil des Managers gilt fuer die Anfrage (temperature und max_tokens am Draht)",
+  "K3 Abfrage aus der Antwort bleibt in der neuen Notiz Text",
+  "K4 Cmd+Enter im Panel startet den Lauf (echte Taste, nur macOS)",
   "M1 Settings zeigen den Manager statt der lokalen Liste",
   "M2 Lauf nutzt den Manager-Endpunkt und das Default-Modell",
   "M2b Manager-Lauf nutzt gewaehltes Modell, nicht den Endpunkt-Default (C1)",
@@ -3311,6 +3315,106 @@ Danach.`)});
   }
 }
 
+/** K — Verhalten aus dem gehobenen Kit, das an 0.22.1 rot ist. Eigener Stub je Lauf, K2 ueber den zentralen Fake-Manager. */
+async function pruefeStandKit(cdp: Cdp): Promise<void> {
+  console.log("\nK · Markieren, Modellprofil, Abfragen als Text, Cmd+Enter");
+  const [K1, K2, K3, K4] = [
+    "K1 Antworttext im Panel ist markierbar (userSelect: text)",
+    "K2 Modellprofil des Managers gilt fuer die Anfrage (temperature und max_tokens am Draht)",
+    "K3 Abfrage aus der Antwort bleibt in der neuen Notiz Text",
+    "K4 Cmd+Enter im Panel startet den Lauf (echte Taste, nur macOS)",
+  ] as const;
+  const P = `app.plugins.plugins[${q(PLUGIN_ID)}]`;
+  const antwort = "Bitte schick den Bericht bis Freitag.\n\n```dataview\nLIST\n```";
+  const stub = await startLlmStub({ models: [MANAGER_DEFAULT_MODEL], standard: { text: antwort, model: MANAGER_DEFAULT_MODEL } });
+  const vorher = (await cdp.evaluate<{ s: string }>(`const s = ${P}.settings; return { s: JSON.stringify({ endpoints: s.endpoints, choice: s.choice }) };`)).s;
+  const gemessen = async (name: (typeof PUNKTE)[number], f: () => Promise<void>): Promise<void> => {
+    try { await f(); } catch (e) { nichtGemessen(name, `Messung abgebrochen: ${(e as Error).message}`); }
+  };
+  const vorbereite = async (): Promise<void> => {
+    await schliesseOffeneDialoge(cdp);
+    await cdp.evaluate(`app.commands.executeCommandById(${q(`${PLUGIN_ID}:open-panel`)}); return { ok: true };`);
+    await waehleQuelle(cdp, 2);
+    await cdp.evaluate(`
+      const el = document.querySelector(".lt-freetext");
+      el.value = "Could you maybe send the report by Friday?";
+      el.dispatchEvent(new Event("input", { bubbles: true }));
+      return { ok: true };
+    `);
+  };
+  try {
+    await cdp.evaluate(`
+      const p = ${P};
+      p.settings.endpoints = [{ url: ${q(stub.url)}, model: ${q(MANAGER_DEFAULT_MODEL)} }];
+      p.settings.choice = {};
+      await p.saveSettings();
+      p.llm.invalidate();
+      await p.llm.resolve();
+      return { ok: true };
+    `);
+    await gemessen(K1, async () => {
+      await vorbereite();
+      if (!(await laufeTune(cdp))) throw new Error("Lauf nicht gruen");
+      const wert = (await cdp.evaluate<{ u: string }>(`const el = document.querySelector(".lt-panel .okit-stream-body"); return { u: el ? getComputedStyle(el).userSelect : "(kein .okit-stream-body)" };`)).u;
+      record(K1, wert === "text", `userSelect = ${wert}`);
+    });
+    await gemessen(K3, async () => {
+      const vor = (await cdp.evaluate<{ p: string[] }>(`return { p: app.vault.getMarkdownFiles().map((f) => f.path) };`)).p;
+      await clickReal(cdp, weg("New note"));
+      const neu = await pollUntil<{ pfad: string; inhalt: string }>(cdp, `
+        const vor = new Set(${JSON.stringify(vor)});
+        const f = app.vault.getMarkdownFiles().find((x) => !vor.has(x.path));
+        if (!f) return null;
+        const inhalt = await app.vault.read(f);
+        return inhalt.includes("LIST") ? { pfad: f.path, inhalt } : null;
+      `, 10_000, 250);
+      if (neu === null) throw new Error("„New note“ hat keine Notiz mit der Antwort angelegt");
+      const ausfuehrbar = /^```dataview$/m.test(neu.inhalt);
+      record(K3, !ausfuehrbar, ausfuehrbar ? "Zaun steht ausfuehrbar in der Notiz" : "Zaun ist Text");
+      await cdp.evaluate(`
+        for (const l of app.workspace.getLeavesOfType("markdown")) if (l.view.file?.path === ${q(neu.pfad)}) l.detach();
+        const f = app.vault.getAbstractFileByPath(${q(neu.pfad)});
+        if (f) await app.vault.delete(f);
+        return { ok: true };
+      `);
+    });
+    if (process.platform !== "darwin") bilanz.skipped(K4, "Cmd+Enter ist nur am Mac gemessen");
+    else await gemessen(K4, async () => {
+      await vorbereite();
+      stub.loescheMitschnitt();
+      await clickReal(cdp, `document.querySelector(".okit-prompt-panel-input")`);
+      const taste = { modifiers: 4, key: "Enter", code: "Enter", windowsVirtualKeyCode: 13, nativeVirtualKeyCode: 13 };
+      for (const type of ["rawKeyDown", "keyUp"]) await cdp.send("Input.dispatchKeyEvent", { type, ...taste });
+      await new Promise((r) => setTimeout(r, 3000));
+      const n = stub.anfragen().filter((a) => a.route === "chat").length;
+      record(K4, n === 1, `${n} Anfrage(n) am Stub nach Cmd+Enter`);
+    });
+    await gemessen(K2, async () => {
+      await installFakeManager(cdp, stub.url);
+      try {
+        await cdp.evaluate(`
+          app.plugins.plugins[${q(MANAGER_PLUGIN_ID)}].api.profileFor = () => ({ id: "p", name: "Smoke", models: [], temperature: 0.11, maxTokens: 23456 });
+          const p = ${P};
+          p.llm.invalidate();
+          await p.llm.resolve({ force: true });
+          return { ok: true };
+        `);
+        await vorbereite();
+        stub.loescheMitschnitt();
+        if (!(await laufeTune(cdp))) throw new Error("Lauf nicht gruen");
+        const body = (stub.letzte("chat")?.json ?? {}) as { temperature?: number; max_tokens?: number };
+        record(K2, body.temperature === 0.11 && body.max_tokens === 23456, `temperature ${body.temperature} (Profil 0.11), max_tokens ${body.max_tokens} (Profil 23456)`);
+      } finally {
+        await removeFakeManager(cdp).catch(() => undefined);
+      }
+    });
+  } finally {
+    await cdp.evaluate(`const p = ${P}; Object.assign(p.settings, ${vorher}); await p.saveSettings(); p.llm.invalidate(); await p.llm.resolve(); return { ok: true };`).catch(() => null);
+    await waehleQuelle(cdp, 1).catch(() => "");
+    await stub.stop();
+  }
+}
+
 async function main(): Promise<void> {
   const argv = process.argv.slice(2);
   if (parseArgs(argv).has("--setup")) { setupVault(); return; }
@@ -3381,6 +3485,7 @@ async function main(): Promise<void> {
     await pruefeSchliessen(cdp);
     await pruefeBefehlStart(cdp);
     await pruefeKoda(cdp);
+    await pruefeStandKit(cdp);
   } finally {
     await zustand.schliesse();
     if (istAbgebrochen()) return;

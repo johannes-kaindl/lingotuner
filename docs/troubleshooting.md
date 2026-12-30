@@ -92,6 +92,28 @@ Each entry starts with what you see — the wording is the plugin's own English 
 
 **Fix:** switch the note to editing, select the original text again, or press **Tune again from source**. **New note** and the copy button always work.
 
+> Could not confirm that the change was saved in “…”. Check the note before you try again.
+
+**Cause:** saving the note failed or took too long, for example on a full disk or a network drive that is gone. The text may be in the open editor only.
+
+**Fix:** look at the note and make sure it is saved before you apply the result again.
+
+A note that is not saved as UTF-8 is not changed. Convert it to UTF-8 first.
+
+## LingoTuner does not start
+
+> LingoTuner has not started, because its settings file cannot be read (…).
+
+**Cause:** the plugin's `data.json` is damaged, only half synced or held by another program. Until it can be read, the panel, the commands and the settings tab are missing. The file stays as it is. If you closed the notice, **LingoTuner: Check settings file** in the command palette shows it again.
+
+**Fix:** if a sync is still running or another program is using the file, let it finish. Otherwise restore the file from a backup or from the version history of Obsidian Sync. LingoTuner then starts by itself.
+
+If there is no good version, press **Start over with default settings** in the notice. Your saved presets are stored in the same file and are gone after that. Choose your endpoint again before you send a text: otherwise the first available one is used. Your synced devices get the new settings too. The damaged file stays in the plugin folder as `data-unreadable-….json`. It can contain passwords or tokens, so delete it when you no longer need it.
+
+> LingoTuner: The damaged settings file could not be renamed, so nothing was changed (…).
+
+**Fix:** check whether the file is write-protected or in use by another program, then run **LingoTuner: Check settings file** and try again.
+
 ## The endpoint list is managed elsewhere
 
 If the LLM Endpoint Manager plugin is installed, the settings show "Endpoints come from the LLM Endpoint Manager". Then the endpoint and model are chosen there, and the local list in this plugin is only a fallback. To change the address or the model, press **Open manager settings**.
