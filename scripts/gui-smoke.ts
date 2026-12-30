@@ -3382,6 +3382,16 @@ async function pruefeStandKit(cdp: Cdp): Promise<void> {
     });
     if (process.platform !== "darwin") bilanz.skipped(K4, "Cmd+Enter ist nur am Mac gemessen");
     else await gemessen(K4, async () => {
+      // Obsidian haelt Cmd+Enter nur an, wenn ein Editor aktiv ist (Befehl „Link in neuem Tab oeffnen“). Ohne Notiz daneben kaeme die Taste
+      // auch ohne den Fix an, und der Punkt maesse nichts.
+      await cdp.evaluate(`
+        const leaf = app.workspace.getLeaf(false);
+        await leaf.openFile(app.vault.getAbstractFileByPath(${q(NOTE)}));
+        await leaf.view.setState({ ...leaf.view.getState(), mode: "source" }, { history: false });
+        app.workspace.setActiveLeaf(leaf, { focus: true });
+        leaf.view.editor.focus();
+        return { ok: true };
+      `);
       await vorbereite();
       stub.loescheMitschnitt();
       await clickReal(cdp, `document.querySelector(".okit-prompt-panel-input")`);
