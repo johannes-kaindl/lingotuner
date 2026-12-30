@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.168.0, src/apps/lingotuner/obsidian/app.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.172.0, src/apps/lingotuner/obsidian/app.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // LingoTuner — der Ablauf (Welle 41, gehoben aus lingotuner@0.18.0 `src/main.ts`): Einstellungen, Verbindung, Panel, Befehle, Einstellungs-Tab und der EINE Ausführungspfad (`tune`) für Panel und Anbieter-API.
 // Unterschiede zum Träger, mit Grund: die Mitschrift der Auswahl ist der Kit-Baustein `watchSelection`; die Hilfe-Zeile trägt die Kit-Texte; der Name der Quellnotiz kommt aus code-kit `splitFileName`.
 import { splitFileName } from "../../../kit/rel-path";
@@ -14,7 +14,7 @@ import { onEndpointManagerChanged } from "../../../kit-obsidian/endpoint-source"
 import { createLlmConnection, type LlmConnection } from "../../../kit-obsidian/llm-connection";
 import type { EndpointSourceResult } from "../../../kit/endpoint-source";
 import { managerErrorText, resolveLlmConnectionStrings, transportMissingText } from "../../../kit-obsidian/llm-connection-strings";
-import { onLevelFor, thinkingFor } from "../../../kit/sampling-profiles";
+import { onLevelFor, thinkingFor, withThinkingLevel } from "../../../kit/sampling-profiles";
 import { DEFAULT_SETTINGS, allPresets, loadSettingsChecked, removeUserPreset, upsertUserPreset, type LingoTunerSettings, type UserPreset } from "../core/settings";
 import { type Dials } from "../core/dials";
 import { buildMessages, withSystemSetting, type ChatMessage } from "../core/prompt";
@@ -169,13 +169,12 @@ export class LingotunerApp {
       thinking: {
         family: () => this.llm.source().family,
         backend: () => this.llm.source().backend,
-        current: () => thinkingFor(this.settings.request, MODE),
+        current: () => thinkingFor(this.settings.request, MODE, this.llm.thinkingContext()),
         onLevel: () => onLevelFor(this.settings.request, MODE),
         // Die Modellzeile zeigt die Stufen seit Kit 0.73.0 immer als Auswahl; die Einstellung „Stufenwahl im Chat“ gibt es nicht mehr, der gespeicherte Wert bleibt in den Daten.
         levelPicker: () => false,
         setLevel: (l) => {
-          this.settings.request.thinking[MODE] = l;
-          if (l !== "off") this.settings.request.lastOnLevel[MODE] = l;
+          this.settings.request = withThinkingLevel(this.settings.request, MODE, l, this.llm.thinkingContext());
           return this.saveSettings();
         },
       },

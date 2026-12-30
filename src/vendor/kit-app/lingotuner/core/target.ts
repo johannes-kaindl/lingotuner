@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.168.0, src/apps/lingotuner/core/target.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.172.0, src/apps/lingotuner/core/target.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 /** Ziel des Panels aus der gewaehlten Quelle, und was das Uebernehmen in die Notiz schreibt (pure Haelfte des Kit-Rahmens `buildPromptPanel`).
  *
  *  Die drei Quellen werden drei Ziel-Arten des Kits (code-kit `panel-session`):
@@ -10,6 +10,8 @@
 import type { Target } from "../../../kit/panel-session";
 import { machineReadText } from "../../../kit/machine-read";
 import { splitFrontmatter } from "../../../kit/frontmatter";
+import type { ParseYaml } from "../../../kit/quiet-marks";
+import { quietNoteBody } from "../../../kit/quiet-note";
 import { type CaptureState, type Readiness, type SourceKind } from "./source";
 import { readiness } from "./source";
 
@@ -32,12 +34,13 @@ export function targetFor(kind: SourceKind, state: CaptureState, labels: TargetL
 
 /** Der Notiztext nach „Notiz ersetzen“: Frontmatter bleibt, der Body wird das Ergebnis. Abgelehnt, wenn der Body nicht mehr der Text ist, aus dem die Runden-Kette
  *  begann (`rootInput`): sonst ueberschriebe das Ergebnis eine Aenderung, die seit dem Lauf in der Notiz gemacht wurde. Ebenso abgelehnt, solange die Notiz offene
- *  Änderungsmarken trägt: das Modell hat nur die abgelehnte Fassung gelesen (`noteBody`), Ersetzen verwürfe die offenen Vorschläge. */
-export function noteReplacement(current: string | null, rootInput: string | null, output: string, problems: { gone: string; changed: string; openMarks: string }): { ok: true; text: string } | { ok: false; problem: string } {
+ *  Änderungsmarken trägt: das Modell hat nur die abgelehnte Fassung gelesen (`noteBody`), Ersetzen verwürfe die offenen Vorschläge. Abfragen anderer Plugins
+ *  bleiben, wenn sie so schon in der Notiz standen; neue aus der Antwort bleiben Text, auch in einem Kopf, den die Antwort selbst mitbringt (`parse`: Obsidians `parseYaml`). */
+export function noteReplacement(current: string | null, rootInput: string | null, output: string, problems: { gone: string; changed: string; openMarks: string }, parse: ParseYaml): { ok: true; text: string } | { ok: false; problem: string } {
   if (current === null) return { ok: false, problem: problems.gone };
   const { head, body } = splitFrontmatter(current);
   const gelesen = splitFrontmatter(machineReadText(current)).body;
   if (rootInput === null || gelesen !== rootInput) return { ok: false, problem: problems.changed };
   if (gelesen !== body) return { ok: false, problem: problems.openMarks };
-  return { ok: true, text: head + output };
+  return { ok: true, text: quietNoteBody(head + output, current, parse) };
 }

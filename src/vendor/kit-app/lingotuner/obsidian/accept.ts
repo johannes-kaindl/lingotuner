@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.168.0, src/apps/lingotuner/obsidian/accept.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.172.0, src/apps/lingotuner/obsidian/accept.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 /** Die Schreibwege des Panels und die Meldungen des Uebernehmens (Kit `panel-accept`). Geschrieben wird nur ueber den Rahmen: `acceptPanel` mit Schnappschuss
  *  (`snapshotBeforeWrite`, vom Rahmen gesetzt) und ueber den Editor (Strg+Z).
  *
@@ -8,6 +8,7 @@
  *  - **Neue Notiz** (`where: "note"`, eigenes Ziel `new`): aus jeder Quelle eine neue Notiz im Ordner der Einstellung, Name `<Quelle> (getunt)`, geoeffnet in einem neuen Tab;
  *    die Sitzung bleibt auf ihrem Ziel.
  *  - **Kopieren** ist kein Schreibweg: ein Kopierknopf an der Vorschau (`view.ts`). */
+import { parseYaml } from "obsidian";
 import { rootInput, rootSourceName, type TuneSession } from "../core/session";
 import { noteReplacement } from "../core/target";
 import { machineReadText } from "../../../kit/machine-read";
@@ -18,6 +19,8 @@ import type { AcceptSpec, AcceptStrings } from "../../../kit-obsidian/panel-acce
 import { resolveAcceptStrings } from "../../../kit-obsidian/panel-accept-strings";
 import type { PromptPanelWay } from "../../../kit-obsidian/prompt-panel";
 import { normalizeVaultDir } from "../../../kit/vault-path";
+import { quietMarks } from "../../../kit/quiet-marks";
+import { quietNote, quietNoteBody } from "../../../kit/quiet-note";
 
 /** Die Kit-Texte (`ACCEPT_STRINGS_EN/DE`); eigen bleiben nur die Saetze, die lingotuners Sache sind (Gegenlesung K-A): Notiz statt Ziel, Strg+Z im Erfolgssatz. */
 export function acceptStrings(lang: "en" | "de"): AcceptStrings {
@@ -47,22 +50,24 @@ export function noteSpec(session: () => TuneSession): Omit<AcceptSpec, "beforeWr
       const s = session();
       const round = activeRound(s.rounds);
       if (round === null) return { ok: false, problem: t("run.noop") };
-      return noteReplacement(current, rootInput(s.rounds), round.output, { gone: t("accept.sourceGone"), changed: t("out.sourceChanged"), openMarks: t("out.openMarks") });
+      return noteReplacement(current, rootInput(s.rounds), round.output, { gone: t("accept.sourceGone"), changed: t("out.sourceChanged"), openMarks: t("out.openMarks") }, parseYaml);
     },
+    settle: (text, current) => quietNoteBody(text, current, parseYaml),
   };
 }
 
 /** Spec fuer „Markierung ersetzen“: `current` ist der markierte Text (der Baustein hat ihn gegen die Notiz geprueft), geschrieben wird die Spanne samt ihrem Rand-Leerraum. */
 export function selectionSpec(session: () => TuneSession): Omit<AcceptSpec, "beforeWrite"> {
   return {
-    compute: (current) => {
+    compute: (current, around) => {
       // Offene Marken in der Markierung: ein Ersetzen verwürfe die Vorschläge der vorigen Runde (wie bei der ganzen Notiz).
       if (current !== null && machineReadText(current) !== current) return { ok: false, problem: t("out.openMarks") };
       const r = roundFor(session(), current);
       if (!r.ok) return r;
       const { lead, trail } = splitSelectionAffix(current ?? "");
-      return { ok: true, text: lead + r.output + trail };
+      return { ok: true, text: quietNote(lead + r.output + trail, current ?? "", parseYaml, around) };
     },
+    settle: (text, current, around) => quietNote(text, current, parseYaml, around),
   };
 }
 
@@ -80,8 +85,12 @@ export function newNoteSpec(session: () => TuneSession, deps: NewNoteDeps): Omit
   return {
     caller: "lingotuner",
     compute: () => {
-      const round = activeRound(session().rounds);
-      return round === null ? { ok: false, problem: t("run.noop") } : { ok: true, text: round.output };
+      const { rounds } = session();
+      const round = activeRound(rounds);
+      if (round === null) return { ok: false, problem: t("run.noop") };
+      // Abfragen aus der eigenen Notiz bleiben Abfragen; eingefügter Text kann von überall stammen. `quietMarks` ohne den alten Text: eine neue Notiz ersetzt nichts.
+      const keep = rootSourceName(rounds) === null ? "" : rootInput(rounds) ?? "";
+      return { ok: true, text: quietMarks(quietNote(round.output, keep, parseYaml)) };
     },
     newNote: (text) => {
       const folder = normalizeVaultDir(deps.folder().trim()); // "/" heisst Wurzel wie bisher

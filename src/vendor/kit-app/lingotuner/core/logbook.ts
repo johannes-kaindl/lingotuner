@@ -1,7 +1,8 @@
-// vendored from obsidian-kit@0.168.0, src/apps/lingotuner/core/logbook.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.172.0, src/apps/lingotuner/core/logbook.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 import { t } from "../../../kit/i18n";
 import { localDate, localTime, localYearMonth } from "../../../kit/local-stamp";
 import { joinVaultPath } from "../../../kit/vault-path";
+import { quietMarkdown } from "../../../kit/quiet-code";
 import type { Dials } from "./dials";
 
 export interface LogEntry { at: Date; model: string; dials: Dials; note: string; input: string; output: string }
@@ -15,6 +16,7 @@ export function logbookPath(folder: string, at: Date): string {
 
 const quote = (s: string): string => s.split("\n").map((l) => `> ${l}`).join("\n");
 
+/** Das Protokoll zeigt beide Fassungen als Text. */
 export function renderLogEntry(e: LogEntry): string {
   const stamp = `${localDate(e.at)} ${localTime(e.at)}`;
   const d = e.dials;
@@ -26,5 +28,5 @@ export function renderLogEntry(e: LogEntry): string {
   ];
   if (e.note.trim() !== "") lines.push(t("logbook.note", e.note.trim()));
   lines.push("", `**${t("logbook.original")}**`, "", quote(e.input), "", `**${t("logbook.result")}**`, "", quote(e.output), "");
-  return lines.join("\n");
+  return quietMarkdown(lines.join("\n"));
 }

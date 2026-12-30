@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.168.0, src/apps/lingotuner/index.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.172.0, src/apps/lingotuner/index.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 /** LingoTuner als App im Kit (Welle 41): der Einstieg `mountLingotuner(plugin)`. Das Plugin trägt nur noch Manifest, `main.ts` (`extends Plugin`, ruft `mountLingotuner`), `styles.css` (Kopie von `LINGOTUNER_CSS` aus `./css`) und Doku;
  *  alles andere liegt hier und wird per `tools/kit-sync` nach `src/vendor/kit-app/lingotuner/` vendort. Kein Export über das Haupt-Barrel (eine App gehört einem Plugin).
  *
@@ -6,7 +6,7 @@
  *  `plugin.api` (die öffentliche Anbieter-API, `apiVersion` 1), `plugin.settings`, `plugin.llm`, `plugin.host`, `plugin.saveSettings()`. */
 import type { Plugin } from "obsidian";
 import { initPluginLanguage } from "../../kit-obsidian/plugin-language";
-import { LINGOTUNER_STRINGS } from "./strings";
+import { LINGOTUNER_STRINGS, START_OVER } from "./strings";
 import { LingotunerApp } from "./obsidian/app";
 import { watchExternalSettings } from "../../kit-obsidian/external-settings";
 
@@ -27,10 +27,9 @@ export async function mountLingotuner(plugin: Plugin): Promise<LingotunerApp> {
     api: { get: () => app.api, configurable: true },
     saveSettings: { value: () => app.saveSettings(), configurable: true },
   });
-  plugin.register(() => { app.unload(); });
   // Vor dem ersten loadData: Sync vom anderen Gerät neu einlesen (Kit `external-settings`).
-  const external = watchExternalSettings(plugin, () => app.settings, (data) => app.reloadSettings(data));
-  await app.load();
-  external.ready();
+  const external = watchExternalSettings(plugin, () => app.settings, (data) => app.reloadSettings(data), { startOver: START_OVER });
+  external.onUnload(() => { app.unload(); });
+  await external.start(() => app.load());
   return app;
 }

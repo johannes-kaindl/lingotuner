@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.168.0, src/apps/lingotuner/strings.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.172.0, src/apps/lingotuner/strings.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // LingoTuner — UI-Texte (EN kanonisch, DE Übersetzung; Kit-Konvention `…_STRINGS_EN/DE`). Aus lingotuner@0.18.0 `src/i18n/strings.ts` gehoben (Welle 41).
 // EN und DE MÜSSEN dieselben Schlüssel tragen und jeder Schlüssel braucht einen Leser (Tests `tests/apps/lingotuner/strings*.test.ts`). Entfallen gegenüber dem Träger: die vier `set.help.*` (die Hilfe-Zeile nimmt die Kit-Texte, `helpSettingDefinitionFor`).
 export const LINGOTUNER_STRINGS_EN: Record<string, string> = {
@@ -318,3 +318,9 @@ export const LINGOTUNER_STRINGS_DE: Record<string, string> = {
 };
 
 export const LINGOTUNER_STRINGS = { en: LINGOTUNER_STRINGS_EN, de: LINGOTUNER_STRINGS_DE };
+
+/** Was ein Neubeginn mit Standardwerten kostet (Kit `external-settings`, `startOver`). */
+export const START_OVER = {
+  en: "Your saved presets are stored in the same file and are gone after that. Choose your endpoint again before you send a text: otherwise the first available one is used.",
+  de: "Deine gespeicherten Presets stehen in derselben Datei und sind danach weg. Wähl deinen Endpunkt wieder, bevor du einen Text schickst: Sonst gilt der erste verfügbare.",
+};

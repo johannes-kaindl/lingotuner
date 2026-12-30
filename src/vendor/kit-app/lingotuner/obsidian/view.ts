@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.168.0, src/apps/lingotuner/obsidian/view.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.172.0, src/apps/lingotuner/obsidian/view.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Das Panel. Seit Welle 37 eine duenne Ansicht ueber dem Kit-Rahmen der Auftrags-Fenster (`buildPromptPanel`, obsidian-kit, UI-STANDARD § 8): der Rahmen zeichnet
 // die acht Stationen (Ziel und Neu, Modellzeile, Auftrag, Lauf, Ergebnis, Runden, Uebernehmen, Schliessen), der Halter (`createPromptPanelHost`, in `main.ts`
 // gebaut) haelt Lauf, Sitzung und die halb getippte Anmerkung ueber das Schliessen hinaus. Hier steht nur, was lingotuner ist: die Regler und die Quelle in
@@ -11,6 +11,7 @@
 // einem Abbruch (der Halter verwirft das Ergebnis eines abgebrochenen Laufs; der Teiltext bleibt im Antwortbereich sichtbar) und Markdown im laufenden Strom
 // (der Rahmen zeigt den Strom als Text, Markdown erst in der Vorschau).
 import { Component, ItemView, type WorkspaceLeaf } from "obsidian";
+import { letModEnterThrough } from "../../../kit-obsidian/mod-enter";
 import type { Dimension, Level } from "../core/dials";
 import { handoffMessages, handoffPaths, type Round, type TuneSession } from "../core/session";
 import type { SourceKind } from "../core/source";
@@ -102,6 +103,7 @@ export class LingoTunerView extends ItemView {
   getIcon(): string { return PANEL_ICON; }
 
   onOpen(): Promise<void> {
+    letModEnterThrough(this);
     this.panel?.destroy();
     // Der Haken fuer die Mitschrift der Auswahl in `main.ts`: Cursorbewegungen in Feldern des Panels sind keine Auswahl im Editor.
     this.contentEl.addClass("lt-panel");
