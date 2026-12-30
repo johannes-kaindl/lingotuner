@@ -2412,10 +2412,13 @@ async function pruefeFallback(cdp: Cdp): Promise<void> {
       return { ok: true };
     `);
     const ok = await laufeTune(cdp);
-    const ergebnis = ok ? await text(cdp, ".okit-stream-body") : null;
+    // Das Ergebnis steht in der Vorschau (`.lt-result`, wie V3), nicht im Antwortbereich; darauf warten, sonst liest der Punkt zu frueh.
+    const bereich = ".lt-panel .lt-result";
+    const gezeigt = ok ? await pollUntil<{ t: string }>(cdp, `const t = document.querySelector(${q(bereich)})?.textContent?.trim() ?? ""; return t.includes("fallback ok") ? { t } : null;`, 10_000, 250) : null;
+    const ergebnis = gezeigt?.t ?? (ok ? await text(cdp, bereich) : null);
     const posts = stub.zaehler().chat;
     const streamFlag: unknown = posts === 0 ? "nie gesehen" : (stub.letzte("chat")?.json as { stream?: unknown } | null)?.stream ?? "kein JSON";
-    record(NAME, ok && posts === 1 && streamFlag === false,
+    record(NAME, ok && posts === 1 && streamFlag === false && gezeigt !== null,
       `Lauf ${ok ? "ok" : `fehlgeschlagen (${(await text(cdp, ".okit-prompt-panel-status")) ?? "?"})`}, POST ohne Preflight-Freigabe: ${posts}, stream im Body: ${JSON.stringify(streamFlag)}, Ergebnis ${JSON.stringify(ergebnis?.slice(0, 40) ?? null)}`);
   } finally {
     if (vorher !== null) {
@@ -3559,34 +3562,40 @@ async function main(): Promise<void> {
     console.log(`Vault: ${v.name} (${v.basePath})`);
     requireEigenerBuild(join(v.basePath, v.configDir, "plugins", PLUGIN_ID, "main.js"), join(REPO_ROOT, "main.js"), (m) => warnungen.push(m));
 
-    await pruefeGrundlage(cdp, v.name);
-    await pruefeCmdEnter(cdp);
-    await pruefePanel(cdp);
-    await pruefeLauf(cdp);
-    await pruefeManager(cdp, port);
-    await pruefeApple(cdp, port);
-    await pruefeHilfeZeile(cdp, port);
-    await pruefeTabOeffnen(cdp);
-    await pruefeWarnzeichen(cdp, args.value("bilder") ?? undefined);
-    await pruefeLab(cdp);
-    await pruefeFallback(cdp);
-    await pruefeFrist(cdp);
-    await pruefeVerbindung(cdp);
-    await pruefeAnfrage(cdp, port);
-    await pruefeModellzeile(cdp);
-    await pruefeWechsel(cdp, port);
-    await pruefeGruppen(cdp);
-    await pruefeRundenZeile(cdp);
-    await pruefeRueckwahl(cdp);
-    await pruefeGemma(cdp);
-    await pruefeLinkschutz(cdp);
-    await pruefeClaude(cdp, port);
-    await pruefeGlobalesModell(cdp, port);
-    await pruefeSchliessen(cdp);
-    await pruefeBefehlStart(cdp);
-    await pruefeKoda(cdp);
-    await pruefeStandKit(cdp);
-    await pruefeSchluesselServer(cdp, args.value("bilder") ?? undefined);
+    if (argv.includes("--nur-fallback")) {
+      await pruefeGrundlage(cdp, v.name);
+      await pruefePanel(cdp);
+      await pruefeFallback(cdp);
+    } else {
+      await pruefeGrundlage(cdp, v.name);
+      await pruefeCmdEnter(cdp);
+      await pruefePanel(cdp);
+      await pruefeLauf(cdp);
+      await pruefeManager(cdp, port);
+      await pruefeApple(cdp, port);
+      await pruefeHilfeZeile(cdp, port);
+      await pruefeTabOeffnen(cdp);
+      await pruefeWarnzeichen(cdp, args.value("bilder") ?? undefined);
+      await pruefeLab(cdp);
+      await pruefeFallback(cdp);
+      await pruefeFrist(cdp);
+      await pruefeVerbindung(cdp);
+      await pruefeAnfrage(cdp, port);
+      await pruefeModellzeile(cdp);
+      await pruefeWechsel(cdp, port);
+      await pruefeGruppen(cdp);
+      await pruefeRundenZeile(cdp);
+      await pruefeRueckwahl(cdp);
+      await pruefeGemma(cdp);
+      await pruefeLinkschutz(cdp);
+      await pruefeClaude(cdp, port);
+      await pruefeGlobalesModell(cdp, port);
+      await pruefeSchliessen(cdp);
+      await pruefeBefehlStart(cdp);
+      await pruefeKoda(cdp);
+      await pruefeStandKit(cdp);
+      await pruefeSchluesselServer(cdp, args.value("bilder") ?? undefined);
+    }
   } finally {
     await zustand.schliesse();
     if (istAbgebrochen()) return;
