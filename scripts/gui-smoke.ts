@@ -132,6 +132,8 @@ const PUNKTE = [
   "K2 Modellprofil des Managers gilt fuer die Anfrage (temperature und max_tokens am Draht)",
   "K3 Abfrage aus der Antwort bleibt in der neuen Notiz Text",
   "K4 Cmd+Enter im Panel startet den Lauf (echte Taste, nur macOS)",
+  "K5 API-Schluessel bleibt bei seinem Server: nach geaenderter Adresse geht er nicht an den neuen",
+  "K6 Die Zeile nennt den anderen Server; „Use it here too“ gibt den Schluessel dort frei",
   "M1 Settings zeigen den Manager statt der lokalen Liste",
   "M2 Lauf nutzt den Manager-Endpunkt und das Default-Modell",
   "M2b Manager-Lauf nutzt gewaehltes Modell, nicht den Endpunkt-Default (C1)",
@@ -3415,6 +3417,74 @@ async function pruefeStandKit(cdp: Cdp): Promise<void> {
   }
 }
 
+/** K5/K6 — ein Schluessel gilt fuer den Server, fuer den er auf diesem Geraet eingegeben wurde. Zwei Stubs auf zwei Ports sind zwei Server;
+ *  die neue Adresse kommt wie durch Sync direkt in die Einstellungen. Gemessen wird am Draht (Authorization) und an der Zeile. */
+async function pruefeSchluesselServer(cdp: Cdp, bilder: string | undefined): Promise<void> {
+  console.log("\nK · Schluessel bleibt bei seinem Server");
+  const [K5, K6] = [
+    "K5 API-Schluessel bleibt bei seinem Server: nach geaenderter Adresse geht er nicht an den neuen",
+    "K6 Die Zeile nennt den anderen Server; „Use it here too“ gibt den Schluessel dort frei",
+  ] as const;
+  const P = `app.plugins.plugins[${q(PLUGIN_ID)}]`;
+  const KEY = `sk-smoke-${Date.now().toString(36)}-server`;
+  const opts = { models: ["k-model"], standard: { text: "ok", model: "k-model" } };
+  const alt = await startLlmStub(opts);
+  const neu = await startLlmStub(opts);
+  const mitSchluessel = (s: typeof alt): number => s.anfragen().filter((a) => String(a.header["authorization"] ?? "") === `Bearer ${KEY}`).length;
+  const vorher = (await cdp.evaluate<{ s: string }>(`const s = ${P}.settings; return { s: JSON.stringify({ endpoints: s.endpoints, choice: s.choice }) };`)).s;
+  const lauf = (): Promise<{ ok: boolean }> => cdp.evaluate<{ ok: boolean }>(`
+    const p = ${P};
+    p.llm.invalidate();
+    await p.llm.resolve({ force: true });
+    const r = await p.api.tune("Bitte schick den Bericht bis Freitag.", { directness: 0, context: 0, social: 2, semantics: 0 });
+    return { ok: r.ok };
+  `);
+  try {
+    await cdp.evaluate(`
+      const p = ${P};
+      p.settings.endpoints = [{ url: ${q(alt.url)}, model: "k-model", apiKey: ${q(KEY)} }];
+      p.settings.choice = {};
+      await p.saveSettings();
+      return { ok: true };
+    `);
+    await lauf();
+    if (mitSchluessel(alt) === 0) throw new Error("Vorbedingung: der erste Server hat den Schluessel nicht bekommen");
+    await cdp.evaluate(`
+      const p = ${P};
+      p.settings.endpoints = p.settings.endpoints.map((e) => ({ ...e, url: ${q(neu.url)} }));
+      await p.saveSettings();
+      return { ok: true };
+    `);
+    await lauf();
+    record(K5, neu.anfragen().length > 0 && mitSchluessel(neu) === 0, `neuer Server: ${neu.anfragen().length} Anfrage(n), davon ${mitSchluessel(neu)} mit Schluessel`);
+
+    const e = await oeffnePluginEinstellungen(cdp, PLUGIN_ID);
+    try {
+      await oeffneBereich(e.sicht, ["Connection", "Verbindung"]);
+      await new Promise((r) => setTimeout(r, 1500));
+      const zeile = (await e.sicht.evaluate<{ t: string }>(`const n = document.querySelector(".okit-ep-key-note"); if (n) n.scrollIntoView({ block: "center" }); return { t: n?.textContent ?? "" };`)).t;
+      await new Promise((r) => setTimeout(r, 400));
+      if (bilder) {
+        mkdirSync(bilder, { recursive: true });
+        writeFileSync(join(bilder, "settings-schluessel.png"), await capture(e.sicht, undefined, 1, {}));
+      }
+      const hinweis = /Key belongs to another server|Schlüssel gehört zu einem anderen Server/.test(zeile);
+      const geklickt = (await e.sicht.evaluate<{ ok: boolean }>(`const b = [...document.querySelectorAll(".okit-ep-key-note button")].find((x) => /Use it here too|Hier auch verwenden/.test(x.textContent || "")); if (!b) return { ok: false }; b.click(); await new Promise((r) => setTimeout(r, 1500)); return { ok: true };`)).ok;
+      if (geklickt) await lauf();
+      record(K6, hinweis && geklickt && mitSchluessel(neu) > 0, `Hinweis ${hinweis ? "da" : "fehlt"}, Knopf ${geklickt ? "geklickt" : "fehlt"}, danach ${mitSchluessel(neu)} Anfrage(n) mit Schluessel`);
+    } finally {
+      await e.schliessen();
+    }
+  } catch (err) {
+    for (const n of [K5, K6]) if (!aufgezeichnet(n)) nichtGemessen(n, `Messung abgebrochen: ${(err as Error).message}`);
+  } finally {
+    await cdp.evaluate(`const p = ${P}; Object.assign(p.settings, ${vorher}); await p.saveSettings(); p.llm.invalidate(); await p.llm.resolve(); return { ok: true };`).catch(() => null);
+    await schliesseEinstellungen(cdp).catch(() => undefined);
+    await alt.stop();
+    await neu.stop();
+  }
+}
+
 async function main(): Promise<void> {
   const argv = process.argv.slice(2);
   if (parseArgs(argv).has("--setup")) { setupVault(); return; }
@@ -3486,6 +3556,7 @@ async function main(): Promise<void> {
     await pruefeBefehlStart(cdp);
     await pruefeKoda(cdp);
     await pruefeStandKit(cdp);
+    await pruefeSchluesselServer(cdp, args.value("bilder") ?? undefined);
   } finally {
     await zustand.schliesse();
     if (istAbgebrochen()) return;

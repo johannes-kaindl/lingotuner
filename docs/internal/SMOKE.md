@@ -344,6 +344,10 @@ Seit dem Verbindungs-Tausch (Kit 0.51.2, `createLlmConnection`) schwärzt der Ch
 - Gegenprobe (2026-10-09): mit `redact: false`, einem `persist`, das nicht speichert, und ohne Neutralisierung (`raw: true`, Vorschau ohne `neutralizeModelMarkdown`) sind V1, V2 und V3 rot (46 grün · 3 rot · 2 übersprungen), ohne diese Änderungen grün (49 · 0 · 2).
 - C1 und die C-Folgepunkte hängen am echten Modell auf `:1234`. Ist LM Studio durch andere Läufe ausgelastet (gemessen: 20 Tokens in 31 s statt 2,6 s), fällt C1 durch einen Timeout und M2 bricht mit ab (33 grün · 2 rot · 12 übersprungen) — das ist die Umgebung, nicht das Plugin: vor dem Lauf die Antwortzeit messen.
 
+### K1–K6 — Verhalten aus dem gehobenen Kit (seit 2026-12-30)
+
+K1 Antworttext markierbar, K2 Modellprofil des Managers, K3 Abfrage bleibt in der neuen Notiz Text, K4 Cmd+Enter (nur macOS), K5 API-Schlüssel geht nach geänderter Adresse nicht an den neuen Server, K6 die Zeile nennt das und „Use it here too“ gibt ihn frei. K1–K6 sind an 0.22.1 rot.
+
 ## Bewusst übersprungene Punkte
 
 | Punkt | Grund |

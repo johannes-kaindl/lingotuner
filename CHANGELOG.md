@@ -11,6 +11,8 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ### Changed
 
+- An API key in the endpoint list belongs to the server it was entered for on this device. If the address of an entry changes to another server (another host or port, or `http` instead of `https`), the key stays back and the row offers **Use it here too**. Endpoints that are already set up keep working after the update.
+- The endpoint list says when an entry uses a key that is not stored on this device.
 - If the settings file is there but cannot be read, LingoTuner no longer starts with default settings. A notice names the file and offers **Start over with default settings**.
 
 ### Fixed

@@ -25,6 +25,10 @@ Each entry starts with what you see — the wording is the plugin's own English 
 
 **Fix:** start the server and load a model, then press **Test connection** in the settings. Local servers usually need a port, for example `http://127.0.0.1:1234`.
 
+**Key belongs to another server** (below the row): the address now points to another server than the one the key was entered for on this device, for example after a sync. Choose **Use it here too**, or enter a new key.
+
+**Key missing on this device** (below the row): the row uses an API key that is not stored on this device, for example on a new one. Enter it in that row.
+
 **Key over http to another device:** use an `https` address, or switch on **Allow unencrypted in the home network** below the row. The key then travels unencrypted and anyone on the network path can read it. If the LLM Endpoint Manager is installed, the endpoint and this permission are set there. An address on this device (`127.0.0.1`, `localhost`) needs no permission.
 
 ## Stream blocked (CORS)
