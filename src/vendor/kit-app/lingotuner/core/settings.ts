@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.172.0, src/apps/lingotuner/core/settings.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.174.0, src/apps/lingotuner/core/settings.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 import { mergeSettings } from "../../../kit/settings";
 import type { EndpointConfig } from "../../../kit/endpoint_config";
 import { loadLlmSettings } from "../../../kit/llm-settings";
@@ -49,7 +49,7 @@ export const DEFAULT_SETTINGS: LingoTunerSettings = {
   showStatusBar: true,
   changeReview: "before-write",
   historyFolder: "",
-  historyKeep: 0,
+  historyKeep: 50,
 };
 
 function presetName(raw: unknown): string {
