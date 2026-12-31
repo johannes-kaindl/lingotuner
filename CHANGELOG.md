@@ -4,6 +4,16 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Changed
+
+- The request history is on from the start and keeps 50 entries, so your requests, the results and the original text are written into your vault. A value you have stored stays; set **Entries to keep** to 0 to turn it off.
+- **New** no longer asks when the history holds every round: the rounds are saved first, then the panel is emptied. It still asks when the history is off, keeps fewer entries than there are rounds, or saving fails.
+- In the **Request** section there is no separate field for `reasoning_effort` any more where a thinking level exists. A value stored there keeps working and stays visible until you choose another level or reset it.
+
+### Fixed
+
+- A command from the Obsidian CLI reports `failed` if the change could not be saved, instead of reporting success.
+
 ## [0.23.0] — 2026-12-30
 
 ### Added

@@ -55,6 +55,6 @@ Not quite right? Write a note and press **Tune** again: it tunes the result you 
 ## Where to go next
 
 - Save a dial combination you like with **Save as preset**.
-- Want to find past requests again? Set **Entries to keep** above 0 in the settings, then use the **History** button or the command **Open history**.
+- Want to find past requests again? Use the **History** button or the command **Open history**. The history keeps 50 entries; set **Entries to keep** to 0 in the settings to turn it off.
 - Explore the other settings in the [README](https://github.com/johannes-kaindl/lingotuner/blob/main/README.md#configuration).
 - Something went wrong? [Troubleshooting](troubleshooting.md).
