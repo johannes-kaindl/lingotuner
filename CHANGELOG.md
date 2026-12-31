@@ -4,6 +4,8 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+## [0.24.0] — 2026-12-31
+
 ### Changed
 
 - The request history is on from the start and keeps 50 entries, so your requests, the results and the original text are written into your vault. A value you have stored stays; set **Entries to keep** to 0 to turn it off.
