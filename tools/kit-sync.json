@@ -1,7 +1,7 @@
 {
   "sources": {
     "obsidian-kit": {
-      "ref": "0.174.0"
+      "ref": "0.178.0"
     },
     "code-kit": {
       "ref": "0.153.0"
@@ -151,7 +151,8 @@
         "quiet-note",
         "quiet-places",
         "round-model",
-        "strict-text"
+        "strict-text",
+        "link-after-move"
       ],
       "rewrite": [
         [
@@ -165,6 +166,10 @@
         [
           "../pure/",
           "./"
+        ],
+        [
+          "../obsidian/",
+          "../kit-obsidian/"
         ]
       ]
     },
@@ -284,7 +289,8 @@
         "write-in-view",
         "device-store",
         "key-servers",
-        "open-documents"
+        "open-documents",
+        "notes-rewritten-by-move"
       ],
       "rewrite": [
         [

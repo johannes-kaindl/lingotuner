@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.174.0, src/apps/lingotuner/css.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.178.0, src/apps/lingotuner/css.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // LingoTuner — das CSS des Plugins (Welle 41): die Kit-Konstanten der Bausteine, die das Panel und der Einstellungs-Tab zeichnen, danach die eigenen Regeln (Station 3 und Vorschau). Das Kit injiziert kein CSS: das Plugin
 // kopiert `LINGOTUNER_CSS` mit Kopf in seine `styles.css`; der Verdrahtungstest des Plugins vergleicht beide und prüft, dass jede `*_CSS`-Konstante der vendorten Bausteine darin steht. Nur Theme-Variablen (UI-STANDARD §3).
 import { MODAL_TITLE_CSS } from "../../kit-obsidian/confirm";
@@ -66,7 +66,6 @@ export const LINGOTUNER_PANEL_CSS = `/* ── Eigene Regeln: Station 3 des Kit-
 .is-mobile .lt-dial-line input.lt-dial-input { box-sizing: content-box; padding-block: calc((var(--size-4-10) + var(--size-4-1) - var(--slider-track-height, 6px)) / 2); background-clip: content-box; box-shadow: none; }
 
 /* Vorschau des Ergebnisses (Slot renderPreview): Kopierknopf rechts oben, Warnung bei abgeschnittener Antwort, das Ergebnis als gerendertes Markdown. */
-.lt-result-bar { display: flex; justify-content: flex-end; }
 .lt-warning { color: var(--text-warning); font-size: var(--font-ui-small); }
 .lt-result { border: 1px solid var(--background-modifier-border); border-radius: var(--radius-m); padding: var(--size-4-2) var(--size-4-3); overflow-wrap: anywhere; }
 `;

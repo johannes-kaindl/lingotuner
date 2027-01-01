@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.174.0, src/apps/lingotuner/obsidian/view.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.178.0, src/apps/lingotuner/obsidian/view.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Das Panel. Seit Welle 37 eine duenne Ansicht ueber dem Kit-Rahmen der Auftrags-Fenster (`buildPromptPanel`, obsidian-kit, UI-STANDARD § 8): der Rahmen zeichnet
 // die acht Stationen (Ziel und Neu, Modellzeile, Auftrag, Lauf, Ergebnis, Runden, Uebernehmen, Schliessen), der Halter (`createPromptPanelHost`, in `main.ts`
 // gebaut) haelt Lauf, Sitzung und die halb getippte Anmerkung ueber das Schliessen hinaus. Hier steht nur, was lingotuner ist: die Regler und die Quelle in
@@ -19,7 +19,6 @@ import type { HostRunCall, HostRunResult } from "../../../kit/panel-host";
 import type { Target } from "../../../kit/panel-session";
 import { neutralizeModelMarkdown } from "../../../kit/safe-markdown";
 import { getLang, t } from "../../../kit/i18n";
-import { createCopyButton } from "../../../kit-obsidian/copy-button";
 import { promptText } from "../../../kit-obsidian/prompt-text";
 import { renderMarkdownGuarded } from "../../../kit-obsidian/dom-guard";
 import type { LlmConnection } from "../../../kit-obsidian/llm-connection";
@@ -194,8 +193,6 @@ export class LingoTunerView extends ItemView {
       renderPreview: async (host, round, _text, ctx) => {
         this.disposeMd();
         if (round === null) return;
-        const bar = host.createDiv({ cls: "lt-result-bar" });
-        createCopyButton(bar, { label: t("out.copy"), text: round.output, cls: "lt-out-copy", copiedMessage: t("out.copied") });
         if (round.truncated) host.createDiv({ cls: "lt-warning", text: t("status.truncated") });
         const body = host.createDiv({ cls: "lt-result markdown-rendered" });
         const comp = new Component();
