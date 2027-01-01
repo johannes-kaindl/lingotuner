@@ -4,6 +4,8 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+## [0.24.1] — 2027-01-01
+
 ### Fixed
 
 - There is one copy button for a result, not two.
