@@ -823,8 +823,8 @@ async function pruefeUeberdeckung(cdp: Cdp): Promise<void> {
 }
 
 /** Die bedingungslos zu pruefenden Bedienelemente des Panels (`.lt-freetext` gibt es nur bei der Quelle Textfeld, dafuer C9d). Seit dem Kit-Rahmen:
- *  Auftragsfeld, Senden, Kopierknopf an der Vorschau, die Schreibwege und Verwerfen; vom Regler zaehlt der erste. */
-const BEDIENELEMENTE = [".okit-prompt-panel-input", ".okit-prompt-panel-send", ".lt-out-copy", ".okit-prompt-panel-accept", ".okit-prompt-panel-discard", ".lt-dial-input"];
+ *  Auftragsfeld, Senden, Kopierknopf des Rahmens unter dem Antwortbereich, die Schreibwege und Verwerfen; vom Regler zaehlt der erste. */
+const BEDIENELEMENTE = [".okit-prompt-panel-input", ".okit-prompt-panel-send", ".okit-prompt-panel-copy", ".okit-prompt-panel-accept", ".okit-prompt-panel-discard", ".lt-dial-input"];
 
 /** B11 — Fehler 1 in seinem schmaleren Fenster: der Voll-Draw am ENDE eines Laufs.
  *
@@ -1126,7 +1126,7 @@ async function pruefeLaufKern(cdp: Cdp): Promise<void> {
       for (const n of C_AUSGAENGE) nichtGemessen(n, "Lauf 1 lieferte kein Ergebnis — die Ausgaenge sind ohne eines gegenstandslos");
       return;
     }
-    record("C2 Kopieren freigegeben", (await disabled(cdp, ".lt-out-copy")) === false, `disabled=${await disabled(cdp, ".lt-out-copy")}`);
+    record("C2 Kopieren freigegeben", (await disabled(cdp, ".okit-prompt-panel-copy")) === false, `disabled=${await disabled(cdp, ".okit-prompt-panel-copy")}`);
 
     // C9 hier, nicht spaeter: ein Ergebnis steht, die Ausgangsknoepfe sind frei, und C3/C4
     // veraendern danach Quelle und aktiven Tab.
